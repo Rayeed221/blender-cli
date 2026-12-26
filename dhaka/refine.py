@@ -2,12 +2,11 @@
 
   python refine.py photo      fetch the drone photo of the square -> data/refine_photo.npy
   python refine.py google     fetch Google's building outlines -> data/google_buildings.csv
-  python refine.py objects    fetch poles, lamps and signs seen in street photos (needs MAPILLARY_TOKEN) -> data/refine_objects.npz
   python refine.py buildings  move every building onto the photo -> data/refine_buildings.npz
 
 The square, its photo and the photo's credit are in config.json under "refine".
 """
-import csv, gzip, json, os, sys, time, urllib.request
+import csv, gzip, sys, time, urllib.request
 
 import numpy as np
 import rasterio, shapely
@@ -237,40 +236,71 @@ def smoothest(cost):
     return np.array(path[::-1])
 
 
+def fit_road(line, width, narrow, houses, tree):
+    """One road slid sideways into the free gap: its points, and half the width of the gap at each."""
+    middle, reach = len(OFFSET) // 2, int(SHIFT / GRID)
+    cells = np.arange(middle - reach, middle + reach + 1)
+    n = max(int(line.length / STEP), 1) + 1
+    t = np.linspace(0, line.length, n)
+    at = lambda d: shapely.get_coordinates(shapely.line_interpolate_point(line, np.clip(d, 0, line.length)))
+    p, v = at(t), at(t + 2) - at(t - 2)
+    v /= np.maximum(np.hypot(*v.T), 1e-9)[:, None]
+    across = np.column_stack([-v[:, 1], v[:, 0]])
+    grid = (p[:, None] + OFFSET[None, :, None] * across[:, None]).reshape(-1, 2)
+    blocked = np.zeros(len(grid), bool)
+    blocked[tree.query(shapely.points(grid), predicate="intersects")[0]] = True
+    blocked = blocked.reshape(n, -1)
+    space = np.minimum(free_space(blocked), free_space(blocked[:, ::-1])[:, ::-1])
+    need = max(int(round(min(narrow, width) / 2 / GRID)), 1)
+    total = np.pad(np.cumsum(blocked, 1), ((0, 0), (1, 0)))
+    hit = (total[:, np.minimum(cells + need + 1, len(OFFSET))] - total[:, np.maximum(cells - need, 0)]) * GRID
+    cost = 6 * hit - .8 * np.minimum(space[:, cells], width / 2) + .12 * np.abs(OFFSET[cells])
+    o = ndimage.median_filter(cells[smoothest(cost)], 5, mode="nearest")
+    room = ndimage.minimum_filter1d(space[np.arange(n), o], 3, mode="nearest")
+    return p + OFFSET[o][:, None] * across, np.clip(room - .25, .5, width / 2)
+
+
+def spread(work, n, workers=3):
+    """[work(0), ..., work(n - 1)], shared between processes when there is enough to do."""
+    global _work
+    if n < 2000:
+        return [work(i) for i in range(n)]
+    from multiprocessing import get_context
+    _work = work  # the processes start as copies of this one, so nothing large is sent to them
+    with get_context("fork").Pool(workers) as pool:
+        return pool.map(_run, range(n), chunksize=100)
+
+
+def _run(i):
+    return _work(i)
+
+
 def fit_roads(lines, width, narrow, houses, fixed=()):
     """Slide each road into the free gap between the houses and give it the width of that gap.
 
     Returns one (N,2) line and one half width per point for each road. Ends in `fixed` stay where they are.
     """
     key = lambda p: (round(float(p[0]), 1), round(float(p[1]), 1))
-    fixed, tree, out, half, ends = {key(p) for p in fixed}, shapely.STRtree(houses), [], [], {}
-    middle, reach = len(OFFSET) // 2, int(SHIFT / GRID)
-    cells = np.arange(middle - reach, middle + reach + 1)
+    tree = shapely.STRtree(houses)
+    done = spread(lambda k: fit_road(lines[k], width[k], narrow[k], houses, tree), len(lines))
+    out, half = [p for p, _ in done], [h for _, h in done]
+    fixed, ends = {key(p) for p in fixed}, {}
     for k, line in enumerate(lines):
-        n = max(int(line.length / STEP), 1) + 1
-        t = np.linspace(0, line.length, n)
-        at = lambda d: shapely.get_coordinates(shapely.line_interpolate_point(line, np.clip(d, 0, line.length)))
-        p, v = at(t), at(t + 2) - at(t - 2)
-        v /= np.maximum(np.hypot(*v.T), 1e-9)[:, None]
-        across = np.column_stack([-v[:, 1], v[:, 0]])
-        grid = (p[:, None] + OFFSET[None, :, None] * across[:, None]).reshape(-1, 2)
-        blocked = np.zeros(len(grid), bool)
-        blocked[tree.query(shapely.points(grid), predicate="intersects")[0]] = True
-        blocked = blocked.reshape(n, -1)
-        space = np.minimum(free_space(blocked), free_space(blocked[:, ::-1])[:, ::-1])
-        need = max(int(round(min(narrow[k], width[k]) / 2 / GRID)), 1)
-        total = np.pad(np.cumsum(blocked, 1), ((0, 0), (1, 0)))
-        hit = (total[:, np.minimum(cells + need + 1, len(OFFSET))] - total[:, np.maximum(cells - need, 0)]) * GRID
-        cost = 6 * hit - .8 * np.minimum(space[:, cells], width[k] / 2) + .12 * np.abs(OFFSET[cells])
-        o = cells[smoothest(cost)]
-        o = ndimage.median_filter(o, 5, mode="nearest")
-        room = ndimage.minimum_filter1d(space[np.arange(n), o], 3, mode="nearest")
-        half.append(np.clip(room - .25, .5, width[k] / 2))
-        out.append(p + OFFSET[o][:, None] * across)
         for e in (0, -1):
             ends.setdefault(key(line.coords[e]), []).append((k, e, line.coords[e]))
+    # a side road that ends halfway along another one follows it
+    names = list(ends)
+    spots = shapely.points([ends[n][0][2] for n in names])
+    halfway = {}
+    for i, k in shapely.STRtree(lines).query(spots, predicate="dwithin", distance=.15).T:
+        if names[i] not in fixed and all(k != w for w, _, _ in ends[names[i]]):
+            t = shapely.line_locate_point(lines[k], spots[i], normalized=True) * (len(out[k]) - 1)
+            a = min(int(t), len(out[k]) - 2)
+            halfway[names[i]] = out[k][a] + (t - a) * (out[k][a + 1] - out[k][a])
     for name, who in ends.items():  # roads that met at a corner still meet
-        spot = who[0][2] if name in fixed else np.mean([out[k][e] for k, e, _ in who], 0)
+        spot = who[0][2] if name in fixed else halfway.get(name)
+        if spot is None:
+            spot = np.mean([out[k][e] for k, e, _ in who], 0)
         for k, e, _ in who:
             out[k][e] = spot
     return out, half
@@ -340,32 +370,12 @@ def beside_roads(p, lines, half, houses, most=6.0):
     return q, ok
 
 
-def fetch_objects():
-    """Poles, lamps and signs that Mapillary detected in street photos: kind and position. No photo is downloaded."""
-    head = {"Authorization": "OAuth " + os.environ["MAPILLARY_TOKEN"], "User-Agent": "open-city-model/1.0"}
-    x0, y0, x1, y1 = square().bounds
-    found = {}
-    for x in np.linspace(x0, x1, 5)[:-1]:
-        for y in np.linspace(y0, y1, 5)[:-1]:
-            step = R["size"] / 4
-            lon, lat = B.TO_UTM.transform([x + B.ORIGIN[0], x + step + B.ORIGIN[0]], [y + B.ORIGIN[1], y + step + B.ORIGIN[1]], direction="INVERSE")
-            url = f"https://graph.mapillary.com/map_features?fields=id,object_value,geometry&limit=2000&bbox={lon[0]},{lat[0]},{lon[1]},{lat[1]}"
-            with urllib.request.urlopen(urllib.request.Request(url, headers=head), timeout=60) as f:
-                found.update({o["id"]: o for o in json.load(f)["data"]})
-    ll = np.array([o["geometry"]["coordinates"] for o in found.values()])
-    return dict(kind=np.array([o["object_value"] for o in found.values()]), xy=np.column_stack(B.TO_UTM.transform(ll[:, 0], ll[:, 1])) - B.ORIGIN)
-
-
 def main(what):
     t = time.time()
     if what == "photo":
         np.save(B.DATA / "refine_photo.npy", fetch_photo())
     elif what == "google":
         fetch_google(B.DATA / "google_buildings.csv")
-    elif what == "objects":
-        o = fetch_objects()
-        np.savez(B.DATA / "refine_objects.npz", **o)
-        print(len(o["kind"]), "objects")
     elif what == "buildings":
         photo = np.load(B.DATA / "refine_photo.npy")
         n = photo.shape[1] // 3

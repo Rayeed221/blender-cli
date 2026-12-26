@@ -2,7 +2,7 @@
 
 Goal: every road and building in its true position and size, with real street details, using open data only.
 
-Status: proposal, 26 December 2026. Nothing below is built yet. The current model (10 x 12.5 km, 265,729 buildings) was measured first, so each step fixes something that was found.
+Status, 26 December 2026: a first round is built for all of eastern Dhaka (10 x 12.5 km), see *Results*. Counted storeys, real wall colours, kerbs, signs and landmarks are still to do. The original model (265,729 buildings) was measured first, so each step fixes something that was found.
 
 The first version of this plan said everything should move 4 m north-west. That came from satellite maps, which turned out to lie 1 to 2 m too far west themselves. This version uses recorded GPS tracks instead.
 
@@ -54,7 +54,7 @@ The best find is on OpenAerialMap: 85 open drone mosaics of this area, all by Ge
 | OpenStreetMap public GPS tracks | The true position of the roads | Not stated clearly for tracks, so only the measured shift is used | Tested |
 | Google Open Buildings v3 | 283,372 outlines, to find missing and vanished buildings | CC BY 4.0 | Tested |
 | Open Buildings 2.5D Temporal | Heights, and which buildings stood in 2023 | CC BY 4.0 | In use |
-| Meta/WRI canopy height v2 | Tree positions and heights at about 1 m, where there is no drone photo | CC BY 4.0 | Tested |
+| Meta/WRI canopy height v2 | Tree positions and heights at about 1 m, where there is no drone photo | CC BY 4.0 | Tested, not good enough here |
 | OpenStreetMap, via Overture | Street objects, 4,675 single trees, crossings, mapped widths | ODbL | Downloaded, partly used |
 | Overture places | 80,565 named shops, offices, schools and hospitals for signs (22,187 with good confidence) | CDLA-Permissive 2.0, a few Apache 2.0 or CC0 | Tested |
 | Copernicus DEM, 30 m | Gentle ground slopes | Free, with credit | Reachable |
@@ -77,6 +77,34 @@ Most other detected objects are shop signs, advertisements and banners. Many pho
 Two of these licences are open but not on the list in your project rules (ODbL, CC BY 4.0, Copernicus, CC0): CC BY-SA for street photos and CDLA-Permissive for place names. Street photos are included because you provided the token for them. Place names are used only if you agree.
 
 Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Maxar Open Data and a 2019 Maxar mosaic of Dhaka (non-commercial); the Dhaka shapefile on GitHub (no licence); KartaView street photos (its server has no valid security certificate).
+
+## Results: all of eastern Dhaka
+
+![Malibagh, Khilgaon, Mugda and Motijheel before and after](images/areas-before-after.jpg)
+
+| Buildings that a road runs into | Before | After |
+|---|---|---|
+| Rampura | 388 | 31 |
+| Malibagh | 415 | 27 |
+| Khilgaon | 452 | 53 |
+| Mugda | 223 | 29 |
+| Motijheel | 214 | 26 |
+| BRAC University | 446 | 42 |
+| **Whole model** | **45,382 (17%)** | **5,123 (2%)** |
+
+Areas are circles of 500 m radius, and only roads at ground level are counted.
+
+What changed outside the photographed square:
+
+- **Roads:** every road slides into the gap between the buildings and takes the width of that gap. No cars where they do not fit.
+- **Buildings:** 7,817 missing ones added and 4,655 vanished ones removed, each only when two sources agree. Tried on the photographed square and judged by eye, about 20 of 24 additions and 20 of 24 removals were right, so expect roughly one in six to be wrong.
+- **Flyovers, metro and rail bridges:** nothing sticks through them any more. 1,056 buildings were trimmed at the edge, 56 lowered to fit below and 111 removed. Where the map puts a deck through a building, one of the two is misplaced, and this does not tell which.
+- **Trees:** placed from the 2025 satellite greenness, with settings tuned on the drone photo. In the photographed square, tree cover is within 10 percentage points of the photo in 96% of the 100 m blocks, up from 57%. On open fields only a few trees are kept, which could not be checked.
+- **Poles and street lights:** 25,474, detected in street photos and set at the nearest road edge. They stand only where someone took photos.
+
+Not checked: outside the photographed square, buildings keep their mapped position, and no open photo exists to test the fitted roads against. The common shift of about 3.5 m north and 1 m west (step 1) is not applied, because it moves everything together and shows in no picture.
+
+The Meta tree height map was dropped: in the same square it found only about a tenth of the greenery, and many of its trees were roofs.
 
 ## Pilot result: one square kilometre of Rampura
 
@@ -112,7 +140,7 @@ B is recommended because only photos show real roofs, walls and street objects. 
 
 ## Steps
 
-The pilot is one square kilometre of Rampura, because the drone photos cover all of it and every result can be checked against them. You see before and after pictures and the same measurements as above. If you approve, the other areas follow.
+The pilot is one square kilometre of Rampura, because the drone photos cover all of it and every result can be checked against them. You see before and after pictures and the same measurements as above. The other areas followed.
 
 1. **Put everything in place.** Move all layers together by the measured amount. The 12% of buildings that came from satellite outlines need a different move and get their own. Where the tracks or a photo still show more than 2 m, that neighbourhood is corrected separately. You will not see this step in a picture, because everything moves together, but only then do photos and other maps land on the right building.
    *Done when* the roads are within 1 m of the GPS tracks over the whole model, and within 2 m in each of your five areas.

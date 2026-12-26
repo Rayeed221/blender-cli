@@ -16,11 +16,11 @@ The ODbL asks anyone who shares a database made from this data to share it under
 
 ## Drone photo
 
-`images/plan-roads.jpg` and `images/plan-roofs.jpg` show a [drone photo](https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690c.tif) by Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was cropped, and in the first picture roads and building outlines were drawn on it. The same photo is the roof and ground texture of the refined square in `images/pilot-before-after.jpg` and in `dhaka_refined.blend`; there it was cropped, reprojected and darkened.
+`images/plan-roads.jpg` and `images/plan-roofs.jpg` show a [drone photo](https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690c.tif) by Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was cropped, and in the first picture roads and building outlines were drawn on it. The same photo is the roof and ground texture of one square kilometre of Rampura in `images/pilot-before-after.jpg` and in `dhaka_refined.blend`; there it was cropped, reprojected and darkened.
 
-## Refined square
+## Refined model
 
-Add this to the credit line for any picture or file of the refined square:
+Add this to the credit line for any picture or file of the refined model:
 
 > Drone photo: Geo-Planning for Advanced Development (GPAD), 2023, via OpenAerialMap (CC BY 4.0). Building outlines: Google Open Buildings v3 (CC BY 4.0). Pole and street light positions: Mapillary (CC BY-SA 4.0).
 

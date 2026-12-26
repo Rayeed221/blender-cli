@@ -1,6 +1,6 @@
 #!/bin/sh
 # draw.sh scene                      build out/dhaka.blend, which holds every view
-# draw.sh refined                    the same with the refined square -> out/dhaka_refined.blend
+# draw.sh refined                    the same with the corrections of refine.py and refine_city.py -> out/dhaka_refined.blend
 # draw.sh <view> [WxH] [samples]     render one view of it to out/<view>.png (BLEND=out/dhaka_refined.blend for the refined one)
 set -e
 cd "$(dirname "$0")"
