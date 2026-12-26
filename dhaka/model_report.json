@@ -1,0 +1,37 @@
+{
+  "buildings": 869746,
+  "removed": {
+    "smaller_than_4_m2": 966,
+    "outside_study_area": 248
+  },
+  "without_height": 0,
+  "height_source": {
+    "height tag": 636,
+    "floor tag": 29089,
+    "raster, corrected": 839650,
+    "nearby buildings": 371
+  },
+  "height_percentiles_m": {
+    "5": 3.2,
+    "50": 4.4,
+    "95": 17.9,
+    "99.9": 44.3
+  },
+  "height_check_on_unseen_blocks": {
+    "tagged_buildings": 29687,
+    "test_blocks_1km": 205,
+    "raw_raster_mean_error_m": 4.92,
+    "corrected_mean_error_m": 4.39
+  },
+  "class": {
+    "low": 705485,
+    "mid": 145819,
+    "tower": 2387,
+    "commercial": 2427,
+    "civic": 5739,
+    "education": 2306,
+    "religious": 754,
+    "industrial": 4781,
+    "transit": 48
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "building.parquet": {
+    "title": "Overture Maps 2026-12-16.0",
+    "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=buildings/type=building/",
+    "licence": "ODbL-1.0",
+    "sha256": "adc4ae77a1c32a38500fb9eee7af1a64fb34c1c0cc05155127d9b7a68b948f45",
+    "bytes": 116620121
+  },
+  "segment.parquet": {
+    "title": "Overture Maps 2026-12-16.0",
+    "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=transportation/type=segment/",
+    "licence": "ODbL-1.0",
+    "sha256": "53c30699215c4b52199bea1b13377562abe04959e17ff8c1483203c90596a2e9",
+    "bytes": 16197578
+  },
+  "water.parquet": {
+    "title": "Overture Maps 2026-12-16.0",
+    "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=water/",
+    "licence": "ODbL-1.0",
+    "sha256": "389d953a0a40730308ad7aa5dd7a71dffd46b214dfca799e4c4ce3c3a8df5733",
+    "bytes": 2068115
+  },
+  "land_use.parquet": {
+    "title": "Overture Maps 2026-12-16.0",
+    "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=land_use/",
+    "licence": "ODbL-1.0",
+    "sha256": "fcb572df7d8aab9cebc9fd73c84627f04b52d5d5b13a644f286d364937cbfcce",
+    "bytes": 963471
+  },
+  "land_cover.parquet": {
+    "title": "Overture Maps 2026-12-16.0",
+    "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=land_cover/",
+    "licence": "CC-BY-4.0",
+    "sha256": "eee17be83ce8d480081ebfd0c156bc9f1975d6c8ee889cca3ac9e99e6567be65",
+    "bytes": 3390548
+  },
+  "infrastructure.parquet": {
+    "title": "Overture Maps 2026-12-16.0",
+    "url": "s3://overturemaps-us-west-2/release/2026-12-16.0/theme=base/type=infrastructure/",
+    "licence": "ODbL-1.0",
+    "sha256": "99199dfae55508634b848a025f1a24088d99357cce529e3b088fd147cc18ff90",
+    "bytes": 1709248
+  },
+  "heights.tif": {
+    "title": "Google Open Buildings 2.5D Temporal 2023",
+    "url": "https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/3755c_2023_06_30/",
+    "licence": "CC-BY-4.0",
+    "sha256": "c05b9159ef84acd33e1dc59a33ae731ab7b2487a6d32ee44d8f56c1d3f66badc",
+    "bytes": 320622970
+  },
+  "ndvi.tif": {
+    "title": "Copernicus Sentinel-2 L2A 2025-12-18",
+    "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/46/Q/BM/2025/12/S2A_46QBM_20251218_0_L2A/",
+    "licence": "Copernicus Sentinel data terms",
+    "sha256": "c946b4c1ebf8f12b977971a95436036ff63b9bcfe7bdb99073150a0cc3dfe3d8",
+    "bytes": 19125451
+  }
+}

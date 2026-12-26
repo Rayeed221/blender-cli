@@ -1,6 +1,6 @@
 # Colorful 3D map of Dhaka: revised plan
 
-Status: proposed, awaiting approval. Nothing has been built yet.
+Status: approved 2026-12-26, central Dhaka first. Steps 1 and 2 are built; step 3 is awaiting a choice of look.
 Replaces the 10-milestone plan. Numbers marked "measured" come from throwaway tests on 2026-12-26 in the cloud session (4 CPU cores, 15 GB RAM, no GPU, Blender 5.2.0 LTS, blender-cli 0.8.2).
 
 ## Goal
@@ -44,9 +44,11 @@ Everything goes in one `dhaka/` folder, so the npm package and its tests are unt
 
 ```
 dhaka/
-  config.json      bounds, origin, dataset versions, palette, cameras
+  config.json      bounds, origin, dataset versions, crops
   fetch.py         download + checksums
   build_city.py    heights, classes, meshes -> .npz
+  geometry.py      mesh helpers
+  palettes.json    colour options
   scene.py         bpy: load meshes, materials, light, cameras
   landmarks.py     bpy: hand-modelled landmarks
   finish.py        title, legend, scale, credits, image checks
