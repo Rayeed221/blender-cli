@@ -43,3 +43,32 @@ def test_only_the_raised_part_of_a_road_leaves_the_ground_and_tunnels_vanish():
     up, tier, ui, down, di = B.raised_parts(lines, {"level_rules": rules})
     assert [round(l.length) for l in up] == [20] and tier.tolist() == [1] and ui.tolist() == [0]
     assert [round(l.length) for l in down] == [40, 40] and di.tolist() == [0, 0]
+
+
+def test_traffic_keeps_left_and_vehicles_do_not_overlap():
+    out = {}
+    B.traffic(out, np.random.default_rng(1), [shapely.LineString([(0, 0), (2000, 0)])], [14], .4)
+    p = np.concatenate([out[f"{k}.p"] for k in ("car", "cng", "bus", "rickshaw")])
+    turn = np.concatenate([out[f"{k}.turn"] for k in ("car", "cng", "bus", "rickshaw")])
+    assert len(p) > 100 and (np.abs(p[:, 1]) < 7).all()
+    east = np.abs(turn) < 1
+    assert (p[east, 1] > 0).all() and (p[~east, 1] < 0).all()  # left of an eastbound driver is north
+    d = np.abs(p[:, None] - p[None])
+    assert not ((d[..., 0] < 2.9) & (d[..., 1] < 1) & ~np.eye(len(p), dtype=bool)).any()
+
+
+def test_detail_adds_tanks_inside_roofs_and_one_ledge_per_storey_near_a_view():
+    out, center = {}, np.array(next(v["center"] for v in B.CFG["views"].values() if "center" in v), float)
+    here = [shapely.box(x, center[1], x + 12, center[1] + 12) for x in (center[0], center[0] + 9000)]
+    add = lambda key, m, **k: out.update({f"{key}.{a}": b for a, b in m.items()})
+    B.detail(add, out, np.random.default_rng(0), np.array(here), np.array([9.6, 9.6]), np.array([0, 0]),
+             np.array([center + 6, center + [9006, 6]]), np.array([144, 144.0]), np.array([3, 3]))
+    assert set(out["ledge.src"]) == {0} and len(out["ledge.starts"]) == 3 * 5
+    assert 9.4 < out["ledge.v"][:, 2].max() < 9.6  # never level with the roof
+    assert shapely.contains_xy(shapely.union_all(here), out["tank.p"][:, :2]).all()
+
+
+def test_unfinished_roads_and_railways_are_left_out():
+    busy, open_ = [{"values": ["is_bridge", "is_under_construction"]}], [{"values": ["is_bridge"]}]
+    a = {"road_flags": np.array([busy, open_, None, None], dtype=object), "rail_flags": np.array([None, None, busy, None], dtype=object)}
+    assert B.in_use(a).tolist() == [False, True, False, True]

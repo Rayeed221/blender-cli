@@ -103,9 +103,18 @@ def vegetation(path):
     return SENTINEL + CFG["sentinel_scene"] + "/"
 
 
+def true_colour(path):
+    """Natural colour at 10 m from the same Sentinel-2 scene, for the ground."""
+    with rasterio.open(f"{SENTINEL}{CFG['sentinel_scene']}/TCI.tif") as s:
+        rgb = s.read(window=from_bounds(*CFG["utm_bounds"], s.transform)).astype("f4") / 255
+    write_tif(path, rgb, 10, ("red", "green", "blue"))
+    return SENTINEL + CFG["sentinel_scene"] + "/TCI.tif"
+
+
 SOURCES = {f"{l}.parquet": (lambda p, l=l: overture(l, p), "Overture Maps " + CFG["overture_release"],
                             "ODbL-1.0" if l != "land_cover" else "CC-BY-4.0") for l in LAYERS}
 SOURCES["heights.tif"] = (heights, "Google Open Buildings 2.5D Temporal 2023", "CC-BY-4.0")
+SOURCES["truecolour.tif"] = (true_colour, "Copernicus Sentinel-2 L2A 2025-12-18", "Copernicus Sentinel data terms")
 SOURCES["ndvi.tif"] = (vegetation, "Copernicus Sentinel-2 L2A 2025-12-18", "Copernicus Sentinel data terms")
 
 

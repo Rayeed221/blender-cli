@@ -20,16 +20,6 @@
   "height_folder": "3755c_2023_06_30",
   "sentinel_scene": "46/Q/BM/2025/12/S2A_46QBM_20251218_0_L2A",
   "crops": {
-    "hatirjheel": {
-      "center_lonlat": [
-        90.413,
-        23.7655
-      ],
-      "size": [
-        6500,
-        6500
-      ]
-    },
     "central": {
       "center_lonlat": [
         90.3985,
@@ -48,6 +38,109 @@
       "size": [
         20800,
         28000
+      ]
+    },
+    "east": {
+      "center_lonlat": [
+        90.42271,
+        23.75154
+      ],
+      "size": [
+        10000,
+        12500
+      ]
+    }
+  },
+  "views": {
+    "east": {
+      "crop": "east",
+      "center": [
+        2350,
+        -1350
+      ],
+      "distance": 3400,
+      "look": -20,
+      "pitch": 38,
+      "lens": 35,
+      "haze": 30000,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "rampura": {
+      "crop": "east",
+      "center": [
+        2330,
+        760
+      ],
+      "distance": 520,
+      "look": -35,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "malibagh": {
+      "crop": "east",
+      "center": [
+        1420,
+        -1600
+      ],
+      "distance": 520,
+      "look": 10,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "khilgaon": {
+      "crop": "east",
+      "center": [
+        2480,
+        -1500
+      ],
+      "distance": 520,
+      "look": -30,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "mugda": {
+      "crop": "east",
+      "center": [
+        2980,
+        -3050
+      ],
+      "distance": 520,
+      "look": 20,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "motijheel": {
+      "crop": "east",
+      "center": [
+        2120,
+        -3560
+      ],
+      "distance": 520,
+      "look": -20,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
       ]
     }
   }

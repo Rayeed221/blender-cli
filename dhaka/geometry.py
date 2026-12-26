@@ -66,6 +66,21 @@ def walls(geoms, bottom, top):
                 starts=(i * 4).astype("i4"), src=s.astype("i4"))
 
 
+def facade_uv(mesh, is_wall, floors, height, bay=3.2):
+    """Per-corner (u, v) for walls: u counts window bays along the wall, v counts storeys up to the roof.
+
+    Walls shorter than half a bay get u = 0 throughout, which the shader reads as "no windows".
+    """
+    uv = np.zeros((len(mesh["loops"]), 2), "f4")
+    q = mesh["starts"][is_wall][:, None] + np.arange(4)
+    p = mesh["v"][mesh["loops"][q]].astype(float)
+    bays = np.round(np.hypot(*(p[:, 1, :2] - p[:, 0, :2]).T) / bay)
+    src = mesh["src"][is_wall]
+    uv[q, 0] = np.stack([0 * bays, bays, bays, 0 * bays], 1)
+    uv[q, 1] = p[:, :, 2] / height[src][:, None] * floors[src][:, None]
+    return uv
+
+
 def prisms(geoms, bottom, top):
     """Walls plus roofs. Returns (mesh, is_roof per face). Floors are omitted: nothing sees them."""
     geoms = np.asarray(geoms, dtype=object)
@@ -133,7 +148,7 @@ def decks(paths, width, thickness=1.2):
     """Box-section ribbons along 3D paths."""
     out = []
     for k, (p, w) in enumerate(zip(paths, width)):
-        p = p + [0, 0, .04 * (k % 8)]  # overlapping decks at one height would render black
+        p = p + [0, 0, .02 + .3 * (k * .618034 % 1)]  # overlapping decks at one height would render black
         t = np.gradient(p[:, :2], axis=0)
         t /= np.maximum(np.hypot(*t.T), 1e-6)[:, None]
         side = np.column_stack([-t[:, 1], t[:, 0], np.zeros(len(p))]) * w / 2

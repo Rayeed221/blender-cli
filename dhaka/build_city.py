@@ -183,6 +183,12 @@ def flagged(flags, name):
     return any(name in (f["values"] or []) for f in flags) if flags else False
 
 
+def in_use(attrs):
+    """False for roads and railways the source marks as still being built."""
+    return ~np.array([flagged(r, "is_under_construction") or flagged(l, "is_under_construction")
+                      for r, l in zip(attrs["road_flags"], attrs["rail_flags"])], bool)
+
+
 def crop_box(name):
     c = CFG["crops"][name]
     x, y = np.array(TO_UTM.transform(*c["center_lonlat"])) - ORIGIN
@@ -208,6 +214,123 @@ def raised_parts(lines, attrs):
             if lv:
                 tier.append(lv)
     return up, np.array(tier), np.array(idx, int), down, np.array(didx, int)
+
+
+def with_roofs(walls, prism, is_roof):
+    """Parapet walls joined with the roof faces of plain prisms."""
+    ends = np.r_[prism["starts"][1:], len(prism["loops"])]
+    first = np.flatnonzero(is_roof)[0]  # prisms() puts every roof after every wall
+    cut = prism["starts"][first]
+    roof = dict(v=prism["v"], loops=prism["loops"][cut:], starts=prism["starts"][first:] - cut, src=prism["src"][first:])
+    return G.join([walls, roof]), np.r_[np.zeros(len(walls["starts"]), bool), np.ones(len(ends) - first, bool)]
+
+
+def true_colour_at(xy):
+    with rasterio.open(DATA / "truecolour.tif") as d:
+        rgb, tr = d.read(), d.transform
+    i = ((tr.f - xy[:, 1] - ORIGIN[1]) / 10).astype(int).clip(0, rgb.shape[1] - 1)
+    j = ((xy[:, 0] + ORIGIN[0] - tr.c) / 10).astype(int).clip(0, rgb.shape[2] - 1)
+    return rgb[:, i, j].T
+
+
+def detail(add, out, rng, g, h, cls, xy, area, floors, reach=1100):
+    """Stair heads, water tanks and, near the named views, a projecting slab at every storey."""
+    flat = np.flatnonzero((h > 5.5) & (area > 45) & (cls != C["industrial"]) & (cls != C["transit"]))
+    spot = shapely.get_coordinates(shapely.point_on_surface(g[flat]))
+    size = np.clip(np.sqrt(area[flat]) * .28, 2.0, 6)
+    big = area[flat] > 75
+    caps = G.boxes(spot[big], size[big], h[flat][big], h[flat][big] + rng.uniform(2.2, 2.9, big.sum()))
+    caps["src"] = flat[big][caps["src"]].astype("i4")
+    add("roofbox", caps)
+    room = np.sqrt(area[flat])
+    def on_roofs(rounds, chance):
+        p, z = [], []
+        for _ in range(rounds):
+            sel = rng.random(len(flat)) < chance
+            q = spot[sel] + rng.uniform(-.42, .42, (sel.sum(), 2)) * room[sel, None]
+            ok = shapely.contains_xy(shapely.buffer(g[flat][sel], -.7), q[:, 0], q[:, 1])
+            p.append(q[ok]), z.append(h[flat][sel][ok])
+        return np.column_stack([np.concatenate(p), np.concatenate(z)]).astype("f4")
+    green = rng.random(len(flat)) < .28  # rooftop gardens
+    out["tank.p"] = on_roofs(6, np.clip(room / 60, .12, .6))
+    out["plant.p"] = on_roofs(14, np.where(green, .75, .03))
+    for k in ("tank", "plant"):
+        out[f"{k}.r"] = rng.random((len(out[f"{k}.p"]), 2)).astype("f4")
+    close = np.zeros(len(g), bool)
+    for v in CFG["views"].values():
+        if "center" in v:
+            close |= np.hypot(*(xy - v["center"]).T) < reach
+    near = np.flatnonzero(close & (floors >= 2) & (cls != C["industrial"]) & (area > 30))
+    rings = shapely.buffer(g[near], .42, join_style="mitre", mitre_limit=2)
+    n = floors[near].astype(int)
+    who = np.repeat(np.arange(len(near)), n)
+    level = np.concatenate([np.arange(1, k + 1) for k in n]) if len(n) else np.empty(0)
+    top = level * (h[near] / n)[who] - .06  # just below the roof: two faces at one height render black
+    slab = G.prisms(rings[who], top - .16, top)[0] if len(who) else G.join([])
+    slab["src"] = near[who[slab["src"]]].astype("i4")
+    add("ledge", slab)
+
+
+def along(lines, spacing, rng):
+    """Random points on lines: position, heading and source line."""
+    p, d, k = [], [], []
+    for i, l in enumerate(lines):
+        c = np.asarray(l.coords if hasattr(l, "coords") else l, float)
+        seg = np.hypot(*np.diff(c[:, :2], axis=0).T)
+        run = np.r_[0, np.cumsum(seg)]
+        n = rng.poisson(run[-1] / spacing)
+        if not n or run[-1] < 8:
+            continue
+        s = rng.uniform(3, run[-1] - 3, n)
+        j = np.clip(np.searchsorted(run, s) - 1, 0, len(seg) - 1)
+        t = ((s - run[j]) / np.maximum(seg[j], 1e-6))[:, None]
+        q = c[j] * (1 - t) + c[j + 1] * t
+        p.append(np.column_stack([q, np.zeros(n)])[:, :3]), k.append(np.full(n, i))
+        d.append((c[j + 1] - c[j])[:, :2] / np.maximum(seg[j], 1e-6)[:, None])
+    return (np.concatenate(p), np.concatenate(d), np.concatenate(k)) if p else (np.empty((0, 3)), np.empty((0, 2)), np.empty(0, int))
+
+
+def traffic(out, rng, lines, width, z):
+    """Vehicles in lanes, keeping left as in Bangladesh, without overlaps."""
+    from scipy.spatial import cKDTree
+    p, d, k = along(lines, 6.5, rng)
+    w = np.asarray(width, float)[k]
+    lanes = np.maximum((w / 2 // 2.9).astype(int), 1)
+    lane = (rng.random(len(p)) * lanes).astype(int)
+    way = np.where(rng.random(len(p)) < .5, 1, -1)
+    left = np.column_stack([-d[:, 1], d[:, 0]]) * way[:, None]
+    p[:, :2] += left * ((lane + .5) * (w / 2 / lanes))[:, None]
+    p[:, 2] += z
+    kind = rng.choice(4, len(p), p=[.42, .24, .10, .24])  # car, auto-rickshaw, bus, rickshaw
+    kind = np.where((kind == 2) & (w < 8), 3, kind)
+    gap = np.array([5.2, 3.6, 11.5, 3.0])[kind]
+    keep = np.ones(len(p), bool)
+    if len(p):
+        for i, j in cKDTree(p).query_pairs(11.5, output_type="ndarray"):
+            if keep[i] and keep[j]:
+                e = p[i, :2] - p[j, :2]
+                ahead, aside = abs(e @ d[i]), abs(e[0] * d[i, 1] - e[1] * d[i, 0])
+                if ahead < (gap[i] + gap[j]) / 2 and aside < 2.2 and abs(p[i, 2] - p[j, 2]) < 3:
+                    keep[j] = False
+    h = np.arctan2(d[:, 1] * way, d[:, 0] * way)
+    for i, name in enumerate(("car", "cng", "bus", "rickshaw")):
+        s = keep & (kind == i)
+        out[f"{name}.p"], out[f"{name}.turn"] = p[s].astype("f4"), h[s].astype("f4")
+
+
+def trains(out, rng, track, coach=20.5):
+    """Standing rakes of coaches on some of the longer tracks."""
+    p, turn = [], []
+    for l in track:
+        n = min(int((l.length - 30) // coach), int(rng.integers(6, 13)))
+        if n < 4 or rng.random() > .45:
+            continue
+        s = rng.uniform(15, l.length - 15 - n * coach) + coach * np.arange(n + 1)
+        q = shapely.get_coordinates(shapely.line_interpolate_point(l, s))
+        p.append((q[1:] + q[:-1]) / 2), turn.append(np.arctan2(*(q[1:] - q[:-1]).T[::-1]))
+    p = np.concatenate(p) if p else np.empty((0, 2))
+    out["coach.p"] = np.column_stack([p, np.full(len(p), .42)]).astype("f4")
+    out["coach.turn"] = (np.concatenate(turn) if turn else np.empty(0)).astype("f4")
 
 
 def crop(name, seed=7):
@@ -241,8 +364,8 @@ def crop(name, seed=7):
     add("park", G.surface([park], 0.12))
 
     # roads and rail
-    s, a = read("segment", ["class", "subtype", "level_rules", "rail_flags", "names"])
-    k = near(s) & (in_list(a["class"], ROAD_WIDTH) | (a["subtype"] == "rail"))
+    s, a = read("segment", ["class", "subtype", "level_rules", "road_flags", "rail_flags"])
+    k = near(s) & in_use(a) & (in_list(a["class"], ROAD_WIDTH) | (a["subtype"] == "rail"))
     s, a = s[k], {c: v[k] for c, v in a.items()}
     rail = a["subtype"] == "rail"
     up, tier, ui, down, di = raised_parts(s, a)
@@ -254,12 +377,33 @@ def crop(name, seed=7):
         shape = shapely.union_all(shapely.buffer(down[sel], half, quad_segs=3))
         # ponds and lakes are recessed, so ground-level roads over them would float
         add(key, G.surface([shapely.difference(shapely.intersection(shape, box), wet)], z))
+    track = down[rail[di] & ~in_list(dc, {"subway"})]
+    add("ballast", G.surface([shapely.difference(shapely.intersection(shapely.union_all(shapely.buffer(track, 2.1)), box), wet)], .16))
+    rails = [shapely.offset_curve(l, o) for l in track for o in (-.8, .8)]
+    add("rails", G.prisms([shapely.intersection(shapely.buffer(r, .09, cap_style="flat"), box) for r in rails], .16, .42)[0])
+    trains(out, rng, track)
+    main = in_list(dc, MAJOR)
+    kerb = shapely.union_all(shapely.buffer(down[main], [ROAD_WIDTH[c] / 2 + 2.2 for c in dc[main]], quad_segs=3))
+    add("pavement", G.surface([shapely.difference(shapely.intersection(kerb, box), wet)], .24))
+    dashes = []
+    for l in down[main]:
+        s0 = np.arange(4, l.length - 4, 9.0)
+        if len(s0):
+            a0, b0 = (shapely.get_coordinates(shapely.line_interpolate_point(l, s0 + o)) for o in (0, 3))
+            dashes.append(np.stack([a0, b0], 1))
+    if dashes:
+        dash = shapely.buffer(shapely.linestrings(np.concatenate(dashes)), .11, cap_style="flat")
+        add("marking", G.surface(dash[shapely.within(dash, box)], .40))
+    else:
+        add("marking", G.join([]))
     metro = in_list(a["class"][ui], {"subway", "light_rail", "monorail"})
     ends = lambda ls: [p for l in ls for p in (l.coords[0], l.coords[-1])]
     for key, sel, base in (("flyover", ~rail[ui], 7.5), ("metro", metro, 13.0), ("railbridge", rail[ui] & ~metro, 6.0)):
         ls = [up[i] for i in np.flatnonzero(sel)]
         path = G.deck_heights(ls, base * tier[sel] ** .8 if key == "flyover" else np.full(len(ls), base),
                               ends(down[rail[di]] if key != "flyover" else down[~rail[di]]), .03 if key == "railbridge" else .06)
+        if key == "flyover":
+            decked = path
         width = [9.0 if rail[i] else ROAD_WIDTH.get(a["class"][i], 5) for i in ui[sel]]
         deck = G.decks(path, width)
         posts = [(q[0], q[1], q[2]) for pth in path for q in pth[1:-1:3] if q[2] > 3.5]
@@ -268,31 +412,26 @@ def crop(name, seed=7):
             piers = [G.boxes(q[i:i + 1, :2], 2.0, -4, q[i, 2] - 1.0) for i in range(len(q))]
             deck = G.join([deck, *piers])
         add(key, deck)
+    wide = in_list(dc, MAJOR | {"tertiary", "residential", "unclassified"})
+    traffic(out, rng, [*down[wide], *decked], [*[ROAD_WIDTH[c] for c in dc[wide]], *[ROAD_WIDTH.get(a["class"][i], 5) for i in ui[~rail[ui]]]],
+            .38)
     print(f"roads {time.time() - t:.0f}s", flush=True)
-
-    # blocks between main roads give neighbouring buildings a shared colour
-    major = [l for l, i in zip([*down, *up], [*di, *ui]) if a["class"][i] in MAJOR | {"tertiary"}]
-    cells = shapely.get_parts(shapely.polygonize([shapely.union_all([*major, box.boundary])]))
-    cells = cells[shapely.area(cells) > 20000]
 
     # buildings
     m = np.load(DATA / "buildings.npz")
     inside = shapely.contains_xy(box, m["xy"])
     g = read("building", [])[0][m["row"][inside]]
     h, cls, xy = m["height"][inside].astype(float), m["cls"][inside], m["xy"][inside]
-    h = h + rng.uniform(-.4, .4, len(h))  # neighbours with equal floors should not share one flat roof plane
-    mesh, roof = G.prisms(g, -3.0, h)
-    block = containing(shapely.points(xy), cells)
-    add("building", mesh, roof=roof, cls=cls.astype("i4"), height=h.astype("f4"), block=block.astype("i4"),
-        xy=xy.astype("f4"), rand=rng.random((len(g), 2)).astype("f4"))
-    # stair heads and water tanks on flat roofs
+    h = np.maximum(h + rng.uniform(-.4, .4, len(h)), 2.6)  # neighbours should not share one flat roof plane
     area = shapely.area(g)
-    flat = (h > 8) & (area > 70) & np.isin(cls, [C[c] for c in ("low", "mid", "tower", "commercial", "civic", "education")])
-    spot = shapely.get_coordinates(shapely.point_on_surface(g[flat]))
-    size = np.clip(np.sqrt(area[flat]) * .3, 2.2, 7)
-    caps = G.boxes(spot, size, h[flat], h[flat] + rng.uniform(2.2, 3.4, flat.sum()))
-    caps["src"] = np.flatnonzero(flat)[caps["src"]].astype("i4")
-    add("roofbox", caps)
+    floors = np.maximum(np.round(h / FLOOR), 1)
+    parapet = np.where((h > 5.5) & (cls != C["industrial"]), .9, 0)
+    walls, roofs = G.walls(g, -3.0, h + parapet), G.prisms(g, -3.0, h)
+    mesh, roof = with_roofs(walls, *roofs)
+    uv = G.facade_uv(mesh, ~roof, floors, h)
+    add("building", mesh, roof=roof, uv=uv, area=area.astype("f4"), sky=true_colour_at(xy).astype("f4"), cls=cls.astype("i4"), height=h.astype("f4"),
+        xy=xy.astype("f4"), rand=rng.random((len(g), 2)).astype("f4"))
+    detail(add, out, rng, g, h, cls, xy, area, floors)
     print(f"{len(g)} buildings {time.time() - t:.0f}s", flush=True)
 
     # trees where the satellite sees vegetation and nothing is built
@@ -306,7 +445,7 @@ def crop(name, seed=7):
     j = ((pts[:, 0] + ORIGIN[0] - tr.c) / 10).astype(int).clip(0, ndvi.shape[1] - 1)
     v = ndvi[i, j]
     in_park = shapely.contains_xy(park, pts) if not park.is_empty else np.zeros(len(pts), bool)
-    chance = np.clip((v - .38) / .35, 0, 1) * np.where(in_park, .6, .45)
+    chance = np.clip((v - .24) / .30, 0, 1) * np.where(in_park, .75, .7)
     pts = pts[rng.random(len(pts)) < chance]
     res = 2.0
     shape = (int((y1 - y0) / res) + 1, int((x1 - x0) / res) + 1)
@@ -318,10 +457,12 @@ def crop(name, seed=7):
     out["tree.xy"], out["tree.rand"] = pts.astype("f4"), rng.random((len(pts), 2)).astype("f4")
     out["ndvi"], out["ndvi_bounds"] = ndvi.astype("f4"), np.array([tr.c - ORIGIN[0], tr.f - ORIGIN[1] - 10 * ndvi.shape[0],
                                                                    tr.c - ORIGIN[0] + 10 * ndvi.shape[1], tr.f - ORIGIN[1]])
+    with rasterio.open(DATA / "truecolour.tif") as d:
+        out["truecolour"] = d.read().transpose(1, 2, 0)
     out["box"] = np.array(box.bounds)
     np.savez(DATA / f"{name}.npz", **out)
     faces = {k[:-7]: len(v) for k, v in out.items() if k.endswith(".starts")}
-    print(json.dumps({"crop": name, "buildings": len(g), "trees": len(pts), "blocks": len(cells), "faces": faces}), f"{time.time() - t:.0f}s")
+    print(json.dumps({"crop": name, "buildings": len(g), "trees": len(pts), "faces": faces}), f"{time.time() - t:.0f}s")
 
 
 if __name__ == "__main__":

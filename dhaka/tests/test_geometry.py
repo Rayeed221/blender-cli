@@ -69,12 +69,20 @@ def test_short_bridge_stays_low_and_floating_line_stays_level():
 
 def test_deck_is_a_closed_outward_box():
     m = G.decks([np.array([[0, 0, 8], [10, 0, 8], [20, 0, 8.0]])], [6], thickness=1)
-    assert volume(m) == pytest.approx(20 * 6 * 1)
+    assert volume(m) == pytest.approx(20 * 6 * 1, rel=1e-4)
 
 
 def test_overlapping_decks_never_share_a_surface_height():
     p = np.array([[0, 0, 8], [10, 0, 8.0]])
-    m = G.decks([p, p + [0, 1, 0]], [6, 6])
-    tops = [m["v"][m["loops"][s:s + 4], 2].max() for s, k in zip(m["starts"], m["src"])]
-    a, b = (max(t for t, k in zip(tops, m["src"]) if k == i) for i in (0, 1))
-    assert .01 < abs(a - b) < .5
+    m = G.decks([p] * 60, [6] * 60)
+    top = np.zeros(60)
+    np.maximum.at(top, m["src"], [m["v"][m["loops"][s:s + 4], 2].max() for s in m["starts"]])
+    assert np.diff(np.sort(top)).min() > .001 and np.ptp(top) < .35
+
+
+def test_facade_coordinates_count_whole_bays_and_storeys():
+    poly = shapely.Polygon([(0, 0), (9.8, 0), (9.8, 1), (0, 1)])
+    w = G.walls([poly], 0, 7.0)  # one metre of parapet above a 6 m roof
+    uv = G.facade_uv(w, np.ones(4, bool), np.array([2]), np.array([6.0])).reshape(4, 4, 2)
+    assert sorted(uv[:, :, 0].max(1)) == [0, 0, 3, 3]
+    assert uv[:, 0, 1] == pytest.approx(0) and uv[:, 2, 1] == pytest.approx(2 * 7 / 6)

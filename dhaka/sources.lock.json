@@ -54,5 +54,12 @@
     "licence": "Copernicus Sentinel data terms",
     "sha256": "c946b4c1ebf8f12b977971a95436036ff63b9bcfe7bdb99073150a0cc3dfe3d8",
     "bytes": 19125451
+  },
+  "truecolour.tif": {
+    "title": "Copernicus Sentinel-2 L2A 2025-12-18",
+    "url": "https://sentinel-cogs.s3.us-west-2.amazonaws.com/sentinel-s2-l2a-cogs/46/Q/BM/2025/12/S2A_46QBM_20251218_0_L2A/TCI.tif",
+    "licence": "Copernicus Sentinel data terms",
+    "sha256": "460da8f0c84070dd89ffd572102b4f4a4908342da0e4fe5c4f3075fecb830e8b",
+    "bytes": 25923739
   }
 }
