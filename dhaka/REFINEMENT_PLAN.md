@@ -58,10 +58,23 @@ The best find is on OpenAerialMap: 85 open drone mosaics of this area, all by Ge
 | OpenStreetMap, via Overture | Street objects, 4,675 single trees, crossings, mapped widths | ODbL | Downloaded, partly used |
 | Overture places | 80,565 named shops, offices, schools and hospitals for signs (22,187 with good confidence) | CDLA-Permissive 2.0, a few Apache 2.0 or CC0 | Tested |
 | Copernicus DEM, 30 m | Gentle ground slopes | Free, with credit | Reachable |
-| Mapillary street photos | Storeys, wall colours, signs, and detected poles, lamps and benches with coordinates | CC BY-SA 4.0 unless marked otherwise | Reachable, but needs a free access token from your own Mapillary account. How many photos your areas have is not known yet |
+| Mapillary street photos | Storeys, wall colours, signs, and detected poles, lamps and benches with coordinates | CC BY-SA 4.0 unless marked otherwise | Counted, see below |
 | Wikimedia Commons | Landmark photos: at least 200 with a location around Kamalapur station | Differs per photo, mostly CC BY-SA 4.0 | Reachable |
 
-Two of these licences are open but not on the list in your project rules (ODbL, CC BY 4.0, Copernicus, CC0): CC BY-SA for street photos and CDLA-Permissive for place names. They are used only if you agree.
+Street photos and detected objects within 500 m of each centre:
+
+| Area | Photos | Since 2020 | Roads with a photo within 15 m | Detected objects | Poles and street lights among them |
+|---|---|---|---|---|---|
+| Rampura | 2,874 | 1,403 | 60% | 1,589 | 554 |
+| Malibagh | 4,236 | 290 | 65% | 1,369 | 562 |
+| Khilgaon | 3,078 | 378 | 55% | 493 | 242 |
+| Mugda | 690 | 12 | 45% | 244 | 125 |
+| Motijheel | 2,813 | 1,091 | 57% | 1,463 | 601 |
+| BRAC University | 1,018 | 428 | 27% | 750 | 222 |
+
+Most other detected objects are shop signs, advertisements and banners. Many photos are from 2015 to 2019, above all in Malibagh, Khilgaon and Mugda, so newer buildings can be missing there. Almost none are 360° photos.
+
+Two of these licences are open but not on the list in your project rules (ODbL, CC BY 4.0, Copernicus, CC0): CC BY-SA for street photos and CDLA-Permissive for place names. Street photos are included because you provided the token for them. Place names are used only if you agree.
 
 Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Maxar Open Data and a 2019 Maxar mosaic of Dhaka (non-commercial); the Dhaka shapefile on GitHub (no licence); KartaView street photos (its server has no valid security certificate).
 
@@ -70,10 +83,10 @@ Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Ma
 | | What you get | You provide |
 |---|---|---|
 | A. Open maps only | Right positions, roads between the buildings, missing buildings, mapped street objects | Nothing |
-| **B. Open maps, drone photos and street photos (recommended)** | A, plus real roofs, trees and ground where drone photos exist, and storeys, walls, signs and poles where street photos exist | A free Mapillary token, for the street photos only |
+| **B. Open maps, drone photos and street photos (recommended)** | A, plus real roofs, trees and ground where drone photos exist, and storeys, walls, signs and poles where street photos exist | A free Mapillary token (provided) |
 | C. Your own photos | The finest detail at places you choose, and real roofs in the four areas without drone photos | Phone videos of streets, or drone photos where flying is allowed |
 
-B is recommended because only photos show real roofs, walls and street objects. Everything except step 6 can start without the token. C can be added later, one place at a time.
+B is recommended because only photos show real roofs, walls and street objects. C can be added later, one place at a time.
 
 ## Steps
 
@@ -89,7 +102,7 @@ The pilot is one square kilometre of Rampura, because the drone photos cover all
    *Done when* tree cover per 100 m block is within 10 percentage points of the photo or tree map.
 5. **Street details already mapped.** Draw lamps, crossings, signals, bus stops, gates and power towers at their mapped positions, and put real names on shops and offices.
    *Done when* every mapped object is in the model.
-6. **Street photos.** First count the photos in each area. Then count storeys, read wall colours and signs, and place poles, lamps and signs from them. Only measurements and facts are taken; no street photo is copied into the model. Where no open photo exists, your own walking or driving video can fill the gap.
+6. **Street photos.** Count storeys, read wall colours and signs, and place poles, lamps and signs from them. Only measurements and facts are taken; no street photo is copied into the model. Where no open photo exists, your own walking or driving video can fill the gap.
    *Done when* storeys are counted on 80% of the buildings the photos show, and 50 of them pass a check by eye.
 7. **More landmarks.** Candidates found in the data: City Centre, Bangladesh Bank, Sena Kalyan Bhaban and Janata Bank Bhaban (Motijheel), Mugda Medical College, Mouchak Market (Malibagh), BTV Bhaban (Rampura), and the flyovers.
 8. **New files.** The same eight views in 4K beside the old ones, a new `.blend`, and updated credits.
