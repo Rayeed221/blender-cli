@@ -2,6 +2,7 @@
 
   python build_city.py model          heights, classes and blocks for every building (once)
   python build_city.py <crop>         meshes for one crop from config.json -> data/<crop>.npz
+  python build_city.py <crop> refined the same with the square from refine.py corrected -> data/<crop>_refined.npz
 """
 import json, sys, time
 from pathlib import Path
@@ -234,9 +235,9 @@ def true_colour_at(xy):
     return rgb[:, i, j].T
 
 
-def detail(add, out, rng, g, h, cls, xy, area, floors, reach=1100):
+def detail(add, out, rng, g, h, cls, xy, area, floors, reach=1100, seen=False):
     """Stair heads, water tanks and, near the named views, a projecting slab at every storey."""
-    flat = np.flatnonzero((h > 5.5) & (area > 45) & (cls != C["industrial"]) & (cls != C["transit"]))
+    flat = np.flatnonzero((h > 5.5) & (area > 45) & (cls != C["industrial"]) & (cls != C["transit"]) & ~np.broadcast_to(seen, len(h)))
     spot = shapely.get_coordinates(shapely.point_on_surface(g[flat]))
     size = np.clip(np.sqrt(area[flat]) * .28, 2.0, 6)
     big = area[flat] > 75
@@ -304,8 +305,9 @@ def traffic(out, rng, lines, width, z):
     p[:, 2] += z
     kind = rng.choice(4, len(p), p=[.42, .24, .10, .24])  # car, auto-rickshaw, bus, rickshaw
     kind = np.where((kind == 2) & (w < 8), 3, kind)
+    kind = np.where((kind < 2) & (w < 3.4), 3, kind)  # no cars where they do not fit
     gap = np.array([5.2, 3.6, 11.5, 3.0])[kind]
-    keep = np.ones(len(p), bool)
+    keep = w >= 2
     if len(p):
         for i, j in cKDTree(p).query_pairs(11.5, output_type="ndarray"):
             if keep[i] and keep[j]:
@@ -362,7 +364,10 @@ def landmarks(add, out, rng, sites, blocked):
     return [*towers, sites["station"], shapely.Point(L.SHAPLA).buffer(15), *foot]
 
 
-def crop(name, seed=7):
+def crop(name, refined=False, seed=7):
+    if refined:
+        import refine as F
+        photo, spot = np.load(DATA / "refine_photo.npy"), F.square()
     t, rng, box = time.time(), np.random.default_rng(seed), crop_box(name)
     shapely.prepare(box)
     out, near = {}, lambda g: shapely.intersects(box, g)
@@ -402,10 +407,26 @@ def crop(name, seed=7):
     up, tier, ui, down, di = raised_parts(s, a)
     down = np.array(down, dtype=object)
     dc = a["class"][di]
+    lane = np.array([ROAD_WIDTH.get(c, 4) for c in dc], float)  # width for traffic and markings
+    fitted, surface = np.zeros(len(down), bool), None
+    if refined:
+        fix = np.load(DATA / "refine_buildings.npz", allow_pickle=True)
+        houses = np.r_[shapely.from_wkb(fix["shape"])[~fix["gone"]], shapely.from_wkb(fix["added"])]
+        fitted = ~rail[di] & shapely.intersects(spot, down)
+        others = [q for l in down[~fitted] for q in (l.coords[0], l.coords[-1])]
+        fixed = [*others, *[q for l in up for q in (l.coords[0], l.coords[-1])], *[q for l in down[fitted] for q in (l.coords[0], l.coords[-1]) if not shapely.contains_xy(spot, *q)]]
+        paths, half = F.fit_roads(down[fitted], lane[fitted], [F.NARROW.get(c, ROAD_WIDTH[c]) for c in dc[fitted]], houses, fixed)
+        surface = np.empty(len(down), object)
+        surface[np.flatnonzero(fitted)] = [F.ribbon(p_, h_) for p_, h_ in zip(paths, half)]
+        down = down.copy()
+        down[np.flatnonzero(fitted)] = [shapely.linestrings(p_) for p_ in paths]
+        lane[fitted] = [2 * np.percentile(h_, 25) for h_ in half]
     for key, sel, z in (("street", ~rail[di] & ~in_list(dc, MAJOR | {"tertiary"}), .20), ("road", dc == "tertiary", .28),
                         ("avenue", in_list(dc, MAJOR), .36)):
-        half = np.array([ROAD_WIDTH.get(c, 4) / 2 for c in dc[sel]])
-        shape = shapely.union_all(shapely.buffer(down[sel], half, quad_segs=3))
+        pieces = shapely.buffer(down[sel], np.array([ROAD_WIDTH.get(c, 4) / 2 for c in dc[sel]]), quad_segs=3)
+        if refined:
+            pieces = np.where(fitted[sel], surface[sel], pieces)
+        shape = shapely.union_all(pieces)
         # ponds and lakes are recessed, so ground-level roads over them would float
         add(key, G.surface([shapely.difference(shapely.intersection(shape, box), wet)], z))
     track = down[rail[di] & ~in_list(dc, {"subway"})]
@@ -415,6 +436,8 @@ def crop(name, seed=7):
     trains(out, rng, track)
     main = in_list(dc, MAJOR)
     kerb = shapely.union_all(shapely.buffer(down[main], [ROAD_WIDTH[c] / 2 + 2.2 for c in dc[main]], quad_segs=3))
+    if refined:  # footpaths stop at the house walls
+        kerb = shapely.difference(kerb, shapely.union_all(houses[shapely.intersects(kerb, houses)]))
     add("pavement", G.surface([shapely.difference(shapely.intersection(kerb, box), wet)], .24))
     dashes = []
     for l in down[main]:
@@ -444,7 +467,7 @@ def crop(name, seed=7):
             deck = G.join([deck, *piers])
         add(key, deck)
     wide = in_list(dc, MAJOR | {"tertiary", "residential", "unclassified"})
-    traffic(out, rng, [*down[wide], *decked], [*[ROAD_WIDTH[c] for c in dc[wide]], *[ROAD_WIDTH.get(a["class"][i], 5) for i in ui[~rail[ui]]]],
+    traffic(out, rng, [*down[wide], *decked], [*lane[wide], *[ROAD_WIDTH.get(a["class"][i], 5) for i in ui[~rail[ui]]]],
             .38)
     print(f"roads {time.time() - t:.0f}s", flush=True)
 
@@ -457,6 +480,20 @@ def crop(name, seed=7):
         inside[np.flatnonzero(inside)[old]] = False
         g = g[~old]
     h, cls, xy = m["height"][inside].astype(float), m["cls"][inside], m["xy"][inside]
+    seen = np.zeros(len(g), bool)  # roofs taken from the photo
+    if refined:
+        slot = np.full(len(inside), -1)
+        slot[np.flatnonzero(inside)] = np.arange(len(g))
+        at, here = slot[fix["index"]], slot[fix["index"]] >= 0
+        g = g.copy()
+        g[at[here]] = shapely.from_wkb(fix["shape"])[here]
+        seen[at[here]] = fix["inside"][here]
+        keep = np.ones(len(g), bool)
+        keep[at[here & fix["gone"]]] = False
+        new = shapely.from_wkb(fix["added"])
+        g, h, seen = np.r_[g[keep], new], np.r_[h[keep], fix["added_height"]], np.r_[seen[keep], np.ones(len(new), bool)]
+        cls = np.r_[cls[keep], np.where(fix["added_height"] >= 11, C["mid"], C["low"])]
+        xy = np.r_[xy[keep], shapely.get_coordinates(shapely.centroid(new))]
     h = np.maximum(h + rng.uniform(-.4, .4, len(h)), 2.6)  # neighbours should not share one flat roof plane
     area = shapely.area(g)
     floors = np.maximum(np.round(h / FLOOR), 1)
@@ -465,8 +502,8 @@ def crop(name, seed=7):
     mesh, roof = with_roofs(walls, *roofs)
     uv = G.facade_uv(mesh, ~roof, floors, h)
     add("building", mesh, roof=roof, uv=uv, area=area.astype("f4"), sky=true_colour_at(xy).astype("f4"), cls=cls.astype("i4"), height=h.astype("f4"),
-        xy=xy.astype("f4"), rand=rng.random((len(g), 2)).astype("f4"))
-    detail(add, out, rng, g, h, cls, xy, area, floors)
+        xy=xy.astype("f4"), rand=rng.random((len(g), 2)).astype("f4"), seen=seen.astype("i4"))
+    detail(add, out, rng, g, h, cls, xy, area, floors, seen=seen)
     covered = []
     if sites:
         yard = sites["yard"]
@@ -498,16 +535,36 @@ def crop(name, seed=7):
     mask = rasterize(blocked, out_shape=shape, transform=rasterio.transform.from_origin(x0, y1, res, res), dtype="uint8")
     free = mask[((y1 - pts[:, 1]) / res).astype(int).clip(0, shape[0] - 1), ((pts[:, 0] - x0) / res).astype(int).clip(0, shape[1] - 1)] == 0
     pts = pts[free]
+    if refined:
+        pts = pts[~shapely.contains_xy(spot, pts)]
+        surfaces = list(surface[fitted])
+        crowns = F.find_trees(photo, [*g[seen], *([wet] if not wet.is_empty else []), *surfaces])
+        crowns = crowns[shapely.contains_xy(spot, crowns[:, :2])]
+        out["crown"] = crowns.astype("f4")
+        plants, on = F.roof_plants(photo, g[seen])
+        room = h[seen][on] > 5.5
+        out["plant.p"] = np.r_[out["plant.p"], np.column_stack([plants, h[seen][on]])[room]].astype("f4")
+        out["plant.r"] = rng.random((len(out["plant.p"]), 2)).astype("f4")
+        objects = np.load(DATA / "refine_objects.npz")
+        thing = np.select([np.char.find(objects["kind"], w) >= 0 for w in ("street-light", "support--")], [1, 0], -1)
+        q, ok = F.beside_roads(objects["xy"][thing >= 0], paths, half, g[seen])
+        out["pole.xy"], out["pole.lamp"] = q[ok].astype("f4"), (thing[thing >= 0][ok] == 1)
+        small = photo.transpose(1, 2, 0)
+        out["photo"], out["photo_bounds"] = small, np.array(F.square(F.MARGIN).bounds)
+        out["photo_area"] = np.array(spot.bounds)
+        ring = shapely.union_all(surfaces)
+        out["check"] = np.array([(shapely.area(shapely.intersection(g[seen], ring)) > 2).sum(), seen.sum()])
+        print(f"refined: {len(crowns)} trees, {len(plants)} roof plants, {ok.sum()} poles and lamps, roads run into {out['check'][0]} of {out['check'][1]} buildings", flush=True)
     out["tree.xy"], out["tree.rand"] = pts.astype("f4"), rng.random((len(pts), 2)).astype("f4")
     out["ndvi"], out["ndvi_bounds"] = ndvi.astype("f4"), np.array([tr.c - ORIGIN[0], tr.f - ORIGIN[1] - 10 * ndvi.shape[0],
                                                                    tr.c - ORIGIN[0] + 10 * ndvi.shape[1], tr.f - ORIGIN[1]])
     with rasterio.open(DATA / "truecolour.tif") as d:
         out["truecolour"] = d.read().transpose(1, 2, 0)
     out["box"] = np.array(box.bounds)
-    np.savez(DATA / f"{name}.npz", **out)
+    np.savez(DATA / f"{name}{'_refined' * refined}.npz", **out)
     faces = {k[:-7]: len(v) for k, v in out.items() if k.endswith(".starts")}
     print(json.dumps({"crop": name, "buildings": len(g), "trees": len(pts), "faces": faces}), f"{time.time() - t:.0f}s")
 
 
 if __name__ == "__main__":
-    model() if sys.argv[1] == "model" else crop(sys.argv[1])
+    model() if sys.argv[1] == "model" else crop(sys.argv[1], "refined" in sys.argv[2:])

@@ -177,5 +177,19 @@
         1000
       ]
     }
+  },
+  "refine": {
+    "center": [
+      2330,
+      760
+    ],
+    "size": 1000,
+    "photos": [
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690c.tif",
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690d.tif",
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a70001316919.tif",
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131691a.tif"
+    ],
+    "credit": "Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, CC BY 4.0"
   }
 }

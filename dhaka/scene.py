@@ -1,5 +1,6 @@
 """Build a realistic, render-ready Blender scene from data/<crop>.npz.
 
+With "refined": true in the job it loads data/<crop>_refined.npz, where one square is corrected from a drone photo.
 Run through blender-cli (see draw.sh):
   DHAKA_JOB='{"root":"/path/to/dhaka","crop":"east"}' blender-cli run scene.py --save out/dhaka.blend
 The scene holds every view of that crop in config.json: one camera and one timeline frame each, in config order.
@@ -16,7 +17,8 @@ CFG = json.load(open(f"{ROOT}/config.json"))
 JOB = {"sun_azimuth": 232, "sun_elevation": 36, "exposure": .45, "res": [1600, 1000],
        **ASK}
 VIEWS = {k: {"lens": 30, "haze": 9000, **v} for k, v in CFG["views"].items() if v["crop"] == JOB["crop"]}
-D = np.load(f"{ROOT}/data/{JOB['crop']}.npz")
+D = np.load(f"{ROOT}/data/{JOB['crop']}{'_refined' if JOB.get('refined') else ''}.npz")
+PHOTO = "photo" in D
 CLASSES = ["low", "mid", "tower", "commercial", "civic", "education", "religious", "industrial", "transit"]
 rng = np.random.default_rng(11)
 scene = bpy.context.scene
@@ -179,13 +181,31 @@ def curtain_wall_material():
     return s.hazy()
 
 
-def surface_material(name, color=None, dirt=(.62, .57, .50), scale=.12, amount=.5, roughness=.9, fine=1.7, metallic=0.0):
+def photo_colour(s, bright):
+    """The drone photo laid over the ground plan. Returns its colour and 1 inside the refined square."""
+    if "drone" not in bpy.data.images:
+        a = D["photo"][::-1].astype("f4") / 255  # Blender stores images bottom up
+        img = bpy.data.images.new("drone", a.shape[1], a.shape[0])
+        img.pixels.foreach_set(np.dstack([a, np.ones(a.shape[:2], "f4")]).ravel())
+        img.pack()
+    x0, y0, x1, y1 = D["photo_bounds"]
+    pos = s.position()
+    at = s.node("Mapping", 0, Vector=pos, Location=(-x0 / (x1 - x0), -y0 / (y1 - y0), 0), Scale=(1 / (x1 - x0), 1 / (y1 - y0), 1))
+    c = s.mix(1.0, s.node("TexImage", 0, {"image": bpy.data.images["drone"], "extension": "EXTEND"}, Vector=at), (bright,) * 3, "MULTIPLY")
+    p = s.node("SeparateXYZ", 0, Vector=pos).node.outputs
+    l, b, r, t = D["photo_area"]
+    return c, s.mul(s.within(p["X"], l, r), s.within(p["Y"], b, t))
+
+
+def surface_material(name, color=None, dirt=(.62, .57, .50), scale=.12, amount=.5, roughness=.9, fine=1.7, metallic=0.0, photo=False):
     """Weathered flat surface: colour or per-face tint, broad stains and fine grain."""
     s = Shader(name, roughness, .25)
     base = s.attribute("tint") if color is None else color
     pos = s.position()
     c = s.mix(s.mul(s.noise(pos, scale, 5.0), amount), base, s.mix(1.0, base, dirt, "MULTIPLY"))
     c = s.mix(1.0, c, s.noise(pos, fine, 2.0, .82, 1.14), "MULTIPLY")
+    if photo:  # faces marked "seen" show their real roof
+        c = s.mix(s.attribute("seen", "Fac"), c, photo_colour(s, .72)[0])
     s.set(**{"Base Color": c, "Metallic": metallic})
     return s.hazy()
 
@@ -212,6 +232,9 @@ def ground_material():
     sat = s.node("TexImage", 0, {"image": img, "extension": "EXTEND", "interpolation": "Cubic"}, Vector=at)
     c = s.mix(1.0, sat, s.noise(pos, .35, 6.0, .65, 1.3), "MULTIPLY")
     c = s.mix(s.mul(s.noise(pos, .06, 5.0), .45), c, (.24, .205, .165))  # bare, dusty soil
+    if PHOTO:
+        real, here = photo_colour(s, .55)
+        c = s.mix(here, c, real)
     s.set(**{"Base Color": c})
     return s.hazy()
 
@@ -263,10 +286,12 @@ real = np.where(sat <= .04045, sat / 12.92, ((sat + .055) / 1.055) ** 2.4)
 roof[wide] = np.clip(real[wide] * 1.5, .03, .75)
 
 src, top = D["building.src"], D["building.roof"]
-mesh("building", [wall_material(), curtain_wall_material(), surface_material("roof", scale=.22, amount=.75),
+seen = D["building.seen"] > 0 if PHOTO else np.zeros(n, bool)
+tin &= ~seen
+mesh("building", [wall_material(), curtain_wall_material(), surface_material("roof", scale=.22, amount=.75, photo=PHOTO),
                   surface_material("tin", dirt=(.55, .36, .25), scale=.3, amount=.6, roughness=.5, metallic=.35)],
      tint=np.where(top[:, None], roof[src], wall[src]), index=np.where(top, np.where(tin[src], 3, 2), np.where(curtain[src], 1, 0)),
-     uv=D["building.uv"], seed=rng.random(n)[src], brick=(brick | bare)[src])
+     uv=D["building.uv"], seed=rng.random(n)[src], brick=(brick | bare)[src], seen=seen[src])
 plain = surface_material("plaster", scale=.3, amount=.6)
 mesh("roofbox", [plain], tint=np.where(curtain[D["roofbox.src"], None], (.32, .31, .29), wall[D["roofbox.src"]] * .9))
 ls = D["ledge.src"]
@@ -405,6 +430,27 @@ for k in range(3):
     s = (np.arange(len(xy)) % 3) == k
     z = .55 + .75 * r[s, 0]
     scatter(f"trees_{k}", trees[k], np.column_stack([xy[s], np.zeros(s.sum())]), r[s, 1] * 6.28, np.column_stack([z, z, z * (.8 + .4 * r[s, 1])]))
+
+if PHOTO:  # crowns measured in the photo; height follows from the crown
+    c, turn = D["crown"], rng.random(len(D["crown"])) * 6.28
+    for k in range(3):
+        s = (np.arange(len(c)) % 3) == k
+        w = c[s, 2] / 3.2
+        scatter(f"real_trees_{k}", trees[k], np.column_stack([c[s, :2], np.zeros(s.sum())]), turn[s],
+                np.column_stack([w, w, (2.6 + 1.7 * c[s, 2]) / 8.6]))
+    grey = simple("pole", (.30, .29, .27), .8)
+    lampshade = simple("lampshade", (.55, .55, .53), .4)
+    for lamp in (False, True):
+        bm = bmesh.new()
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=.17, radius2=.10, depth=8.6, matrix=Matrix.Translation((0, 0, 4.3)))
+        if lamp:
+            box(bm, (0, -.05, 8.4), (1.9, .05, 8.5)), box(bm, (1.3, -.16, 8.3), (2.1, .16, 8.42), 1)
+        else:
+            box(bm, (-.95, -.06, 7.7), (.95, .06, 7.85)), box(bm, (-.7, -.06, 7.0), (.7, .06, 7.12))
+        s = D["pole.lamp"] == lamp
+        p = D["pole.xy"][s]
+        scatter("lamps" if lamp else "poles", prototype("lamp" if lamp else "utility_pole", bm, [grey, lampshade]),
+                np.column_stack([p, np.zeros(len(p))]), rng.random(len(p)) * 6.28, 1.0)
 
 pr = D["plant.r"]
 scatter("roof_plants", trees[1], D["plant.p"] - [0, 0, .5], pr[:, 0] * 6.28, np.repeat(.16 + .20 * pr[:, 1:], 3, 1))

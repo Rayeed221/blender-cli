@@ -30,7 +30,19 @@ Tests: `.venv/bin/python -m pytest tests`
 
 Roads and railways marked as under construction are left out, including this part of the Dhaka Elevated Expressway.
 
-[REFINEMENT_PLAN.md](REFINEMENT_PLAN.md) lists what is still inaccurate, with measurements, and how to fix it.
+One square kilometre of Rampura also exists in a refined version, corrected from an open drone photo:
+
+```bash
+.venv/bin/python refine.py photo                          # drone photo, seconds
+.venv/bin/python refine.py google                         # reads through a 3.6 GB file, keeps this city only
+MAPILLARY_TOKEN=... .venv/bin/python refine.py objects    # needs your own free Mapillary token
+.venv/bin/python refine.py buildings                      # about 1 minute
+.venv/bin/python build_city.py east refined               # about 1.5 minutes
+./draw.sh refined                                         # out/dhaka_refined.blend
+BLEND=out/dhaka_refined.blend ./draw.sh rampura
+```
+
+[REFINEMENT_PLAN.md](REFINEMENT_PLAN.md) shows the result and lists what is still inaccurate, with measurements, and how to fix it.
 
 ## Landmarks
 

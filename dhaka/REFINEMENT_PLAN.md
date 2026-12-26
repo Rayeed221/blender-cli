@@ -78,6 +78,28 @@ Two of these licences are open but not on the list in your project rules (ODbL, 
 
 Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Maxar Open Data and a 2019 Maxar mosaic of Dhaka (non-commercial); the Dhaka shapefile on GitHub (no licence); KartaView street photos (its server has no valid security certificate).
 
+## Pilot result: one square kilometre of Rampura
+
+![The same camera before and after the pilot](images/pilot-before-after.jpg)
+
+| In the square | Before | After |
+|---|---|---|
+| Buildings that roads run into | 522 of 2,629 | 39 of 2,736 |
+| Buildings lined up with the drone photo one neighbourhood at a time | none | all (half moved 2 m or more, one in ten more than 5.7 m) |
+| Buildings added / removed | | 185 / 78 |
+| Roofs and ground | invented | from the drone photo |
+| Trees | random | 1,814 located in the photo |
+| Poles and street lights | none | 411, detected in street photos and set at the nearest road edge |
+
+These counts are not a check against surveyed ground. Outlines, roads and trees are fitted to the same photo, so the photo's own error of 1 to 4 m stays.
+
+Not solved yet:
+
+- Stair houses and tanks on roofs are flat, because they are only in the photo.
+- Wall colours and most heights are still estimated. Measuring heights automatically from the calibrated street photos was tried and dropped: on 13 buildings with counted floors it was about 5 m off on average, no better than the satellite heights. Storeys have to be counted by eye or from other photos.
+- Tree heights are estimated from the crown width.
+- Kerbs, dividers and mapped street objects from steps 2 and 5 are not added.
+
 ## Three ways to do it
 
 | | What you get | You provide |
