@@ -15,6 +15,9 @@ uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 The views are in `config.json`: `rampura`, `malibagh`, `khilgaon`, `mugda`, `motijheel`, `bracu`, `kamalapur` and the overview `east`.
 In Blender 5.2, open `dhaka.blend` and step through frames 1 to 8 to switch between them.
 
+4K pictures: [Rampura](images/rampura.jpg), [Malibagh](images/malibagh.jpg), [Khilgaon](images/khilgaon.jpg), [Mugda](images/mugda.jpg), [Motijheel](images/motijheel.jpg), [BRAC University](images/bracu.jpg), [Kamalapur](images/kamalapur.jpg), [overview](images/east.jpg).
+Show the credit line from [ATTRIBUTION.md](ATTRIBUTION.md) wherever you use them.
+
 Tests: `.venv/bin/python -m pytest tests`
 
 ## What is real and what is filled in
