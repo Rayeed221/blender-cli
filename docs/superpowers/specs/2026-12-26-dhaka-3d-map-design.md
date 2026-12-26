@@ -13,6 +13,8 @@ You asked for two changes after seeing the first tests. They override anything b
 
 The data has no photos of walls, so layouts are real while facades are believable stand-ins.
 
+The next round, accurate positions and street details, is proposed in [dhaka/REFINEMENT_PLAN.md](../../../dhaka/REFINEMENT_PLAN.md).
+
 ## Goal
 
 A vivid 3D map of Dhaka that is recognisable at a glance and built only from open data. It can be rebuilt by running a few scripts, and blender-cli drives every Blender step.

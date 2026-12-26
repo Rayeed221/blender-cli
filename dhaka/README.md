@@ -27,6 +27,8 @@ Tests: `.venv/bin/python -m pytest tests`
 
 Roads and railways marked as under construction are left out, including this part of the Dhaka Elevated Expressway.
 
+[REFINEMENT_PLAN.md](REFINEMENT_PLAN.md) lists what is still inaccurate, with measurements, and how to fix it.
+
 ## Landmarks
 
 | Landmark | Known | Estimated or invented |
