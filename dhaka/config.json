@@ -55,10 +55,10 @@
     "east": {
       "crop": "east",
       "center": [
-        2350,
-        -1350
+        2574,
+        -2248
       ],
-      "distance": 3400,
+      "distance": 3900,
       "look": -20,
       "pitch": 38,
       "lens": 35,
