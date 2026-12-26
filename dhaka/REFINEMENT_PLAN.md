@@ -24,6 +24,8 @@ Each area is a circle of 500 m radius, except for the position, which needs more
 
 **Road width.** Only 1,331 of 24,046 road pieces have a mapped width. The rest use one standard width per road type, which is too wide for small lanes: mapped residential streets are typically 3.6 m, drawn 5 m; mapped narrow lanes are 1.2 m, drawn 4 m.
 
+**Flyovers and metro.** Flyovers cut through 692 buildings and the metro track through 22, including a tower at Shapla Chattar.
+
 **Height.** Buildings without counted floors use a satellite estimate that is off by 4.3 m on average, a little more than one storey. Moving buildings into place lowers that only to 4.1 m, so better heights need counted storeys.
 
 **Trees and roofs.** Trees are placed at random wherever a 10 m satellite picture is green. Almost all roofs are invented.
@@ -32,7 +34,7 @@ Each area is a circle of 500 m radius, except for the position, which needs more
 
 ![One Rampura block on a real drone photo: our roads today and after a trial](images/plan-roads.jpg)
 
-Both pictures show the same Rampura block, one of the worst, on a real drone photo. The map was slid 1.2 m to line up with this photo. The right one is a quick trial of step 2 on real data, not a drawing. Across your five areas and BRAC University, the trial cut the buildings hit by a road from about 2,100 to 165. It used only our own map, so the photo is an independent check: the roads now follow the real lanes.
+Left and right show the same block, one of the worst in Rampura, on a real drone photo. The map was slid 1.2 m to line up with this photo. The right side is a quick trial of step 2 on real data, not a drawing. Across your five areas and BRAC University, the trial cut the buildings hit by a road from about 2,100 to 165. It used only our own map, so the photo is an independent check: the roads now follow the real lanes.
 
 ## Can Google Maps or Street View be used?
 
@@ -54,7 +56,7 @@ The best find is on OpenAerialMap: 85 open drone mosaics of this area, all by Ge
 | OpenStreetMap, via Overture | Street objects, 4,675 single trees, crossings, mapped widths | ODbL | Downloaded, partly used |
 | Overture places | 80,565 named shops, offices, schools and hospitals for signs (22,187 with good confidence) | CDLA-Permissive 2.0, a few Apache 2.0 or CC0 | Tested |
 | Copernicus DEM, 30 m | Gentle ground slopes | Free, with credit | Reachable |
-| Mapillary street photos | Storeys, wall colours, signs, and detected poles, lamps and benches with coordinates | CC BY-SA 4.0 unless marked otherwise | Reachable, but needs a free access token. How many photos your areas have is not known yet |
+| Mapillary street photos | Storeys, wall colours, signs, and detected poles, lamps and benches with coordinates | CC BY-SA 4.0 unless marked otherwise | Reachable, but needs a free access token from your own Mapillary account. How many photos your areas have is not known yet |
 | Wikimedia Commons | Landmark photos: at least 200 with a location around Kamalapur station | Differs per photo, mostly CC BY-SA 4.0 | Reachable |
 
 Two of these licences are open but not on the list in your project rules (ODbL, CC BY 4.0, Copernicus, CC0): CC BY-SA for street photos and CDLA-Permissive for place names. They are used only if you agree.
@@ -66,7 +68,7 @@ Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Ma
 | | What you get | You provide |
 |---|---|---|
 | A. Open maps only | Right positions, roads between the buildings, missing buildings, mapped street objects | Nothing |
-| **B. Open maps, drone photos and street photos (recommended)** | A, plus real roofs, trees and ground where drone photos exist, and storeys, walls, signs and poles where street photos exist | A free Mapillary token |
+| **B. Open maps, drone photos and street photos (recommended)** | A, plus real roofs, trees and ground where drone photos exist, and storeys, walls, signs and poles where street photos exist | A free Mapillary token, for the street photos only |
 | C. Your own photos | The finest detail at places you choose, and real roofs in the four areas without drone photos | Phone videos of streets, or drone photos where flying is allowed |
 
 B is recommended because only photos show real roofs, walls and street objects. Everything except step 6 can start without the token. C can be added later, one place at a time.
@@ -77,8 +79,8 @@ The pilot is one square kilometre of Rampura, because the drone photos cover all
 
 1. **Put everything in place.** Move all layers together by the measured amount. The 12% of buildings that came from satellite outlines need a different move and get their own. Where the tracks or a photo still show more than 2 m, that neighbourhood is corrected separately. You will not see this step in a picture, because everything moves together, but only then do photos and other maps land on the right building.
    *Done when* the roads are within 1 m of the GPS tracks over the whole model, and within 2 m in each of your five areas.
-2. **Real road shapes.** Slide each road into the gap between the buildings and give it the width of that gap, as in the trial. Check what is left on the photos: a passage under a building, or a mistake in the map. Add junction corners, kerbs, footpaths and dividers. No cars in lanes too narrow for them.
-   *Done when* no road runs into a building except at a marked passage.
+2. **Real road shapes.** Slide each road into the gap between the buildings and give it the width of that gap, as in the trial. Check what is left on the photos: a passage under a building, or a mistake in the map. Do the same for flyovers and the metro. Add junction corners, kerbs, footpaths and dividers. No cars in lanes too narrow for them.
+   *Done when* no road, flyover or metro track runs into a building except at a marked passage.
 3. **Correct the buildings.** Add the missing ones and check the doubtful ones, on the drone photo where there is one. Give each photographed roof its real type (concrete, tin or garden), with its stair house and tanks. Measure heights again after the move.
    *Done when* each of the 7,735 and 8,428 cases is added, kept or removed by a written rule, and 100 roofs pass a check by eye.
 4. **Real trees and ground.** Put trees where the drone photo or the tree map shows them, at their real height, with trunks outside buildings. Take roof and ground colours from the drone photos. Add gentle slopes.
@@ -117,5 +119,5 @@ Larger:
 
 - **Position:** 242,555 points from 257 public tracks (2008 to 2026). Our roads were slid until they fitted the tracks best. In a test, roads moved by a known amount gave that amount back. The satellite check slid our building outlines over a Sentinel-2 picture in the same way.
 - **Outlines against drone photos:** 84 mosaics, in blocks of 250 m. A clear fit was found in a third of the 946 blocks. With the outlines put in the wrong place on purpose, that happened in 1 of 109. In the 28 mosaics with enough clear blocks, half of the blocks are within 0.7 m of the photo and 84% within 2 m, once each photo's own shift is taken out.
-- **Roads and buildings:** a road "runs into" a building when they overlap by more than 2 m².
+- **Roads and buildings:** a road "runs into" a building when they overlap by more than 2 m². For flyovers and the metro, only buildings taller than the deck count.
 - **Heights:** the error comes from buildings with counted floors that were kept out of the estimate, in separate 1 km blocks.
