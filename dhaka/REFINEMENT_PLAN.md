@@ -4,33 +4,35 @@ Goal: every road and building in its true position and size, with real street de
 
 Status: proposal, 26 December 2026. Nothing below is built yet. The current model (10 x 12.5 km, 265,729 buildings) was measured first, so each step fixes something that was found.
 
+The first version of this plan said everything should move 4 m north-west. That came from satellite maps, which turned out to lie 1 to 2 m too far west themselves. This version uses recorded GPS tracks instead.
+
 ## What is wrong today
 
-**Position.** Roads and buildings fit each other (0.4 m), but together they sit about 4 m too far south-east. In the worst tenth of the blocks it is about 9 m. Three other open maps agree on this to within 1 to 2 m: Google Open Buildings outlines, the 2023 satellite building map, and the Meta/WRI tree map.
+**Position.** Roads and buildings fit each other (0.4 m), but together they need to move about 3.5 m north and 1 m west. This comes from 1,122 km of public GPS tracks, recorded here on 88 days. A satellite picture gives nearly the same answer: 4.1 m north and 0.4 m west.
 
-| Within 500 m of | Out of place by | Buildings a road runs into | Missing buildings | Buildings no longer seen | Buildings with counted floors |
-|---|---|---|---|---|---|
-| Malibagh | 6 m | 406 (21%) | 67 | 40 | 11% |
-| BRAC University | 4 m | 444 (17%) | 63 | 79 | 1% |
-| Rampura | 4 m | 383 (22%) | 46 | 82 | 15% |
-| Motijheel | 3 m | 211 (19%) | 69 | 38 | 2% |
-| Khilgaon | 2 m | 450 (20%) | 46 | 59 | 1% |
-| Mugda | 1 m | 222 (13%) | 61 | 19 | 0% |
-| **Whole area** | **4 m** | **44,596 (17%)** | **7,735** | **8,428** | **10%** |
+| Area | Out of place by | Buildings a road runs into | Missing buildings | Buildings no longer seen | Buildings with counted floors | Covered by open drone photos |
+|---|---|---|---|---|---|---|
+| Rampura | 5 m | 383 (22%) | 46 | 82 | 15% | 100% |
+| Malibagh | 3 m | 406 (21%) | 67 | 40 | 11% | none |
+| Khilgaon | 4 m | 450 (20%) | 46 | 59 | 1% | none |
+| Mugda | 6 m | 222 (13%) | 61 | 19 | 0% | none |
+| Motijheel | 5 m | 211 (19%) | 69 | 38 | 2% | none |
+| BRAC University | 5 m | 444 (17%) | 63 | 79 | 1% | 52% |
+| **Whole model** | **4 m** | **44,596 (17%)** | **7,735** | **8,428** | **10%** | **39%** |
 
-*Missing*: seen in both Google's outlines and the 2023 satellite map, but not in our model. *No longer seen*: in our model, but in neither of those. Of the 8,428, 2,113 were mapped in 2024 or later, so they may be new rather than gone. Both counts cover buildings of 30 m² and more.
+Each area is a circle of 500 m radius, except for the position, which needs more tracks and uses 1.5 km. *Missing*: seen in both Google's outlines and the 2023 satellite map, but not in our model. *No longer seen*: in our model, but in neither of those. Of the 8,428, 2,113 were mapped in 2024 or later, so they may be new rather than gone. Both counts cover buildings of 30 m² and more.
 
 **Road width.** Only 1,331 of 24,046 road pieces have a mapped width. The rest use one standard width per road type, which is too wide for small lanes: mapped residential streets are typically 3.6 m, drawn 5 m; mapped narrow lanes are 1.2 m, drawn 4 m.
 
 **Height.** Buildings without counted floors use a satellite estimate that is off by 4.3 m on average, a little more than one storey. Moving buildings into place lowers that only to 4.1 m, so better heights need counted storeys.
 
-**Trees** are placed at random wherever a 10 m satellite picture is green.
+**Trees and roofs.** Trees are placed at random wherever a 10 m satellite picture is green. Almost all roofs are invented.
 
 **Street objects.** 7,653 are mapped in this area and not drawn: 3,015 manhole covers, 624 lamps, 358 gates, 294 bus stops, 147 crossings, 73 traffic signals and others. They are unevenly spread: each of your five areas holds only 36 to 53 of them.
 
-![One Malibagh block today and after a trial of steps 1 and 2](images/plan-malibagh.png)
+![One Rampura block on a real drone photo: our roads today and after a trial](images/plan-roads.jpg)
 
-The right side is a quick trial on real data, not a drawing: in this block, roads run into 57 of 193 buildings today and into none after the fix.
+Both pictures show the same Rampura block, one of the worst, on a real drone photo. The map was slid 1.2 m to line up with this photo. The right one is a quick trial of step 2 on real data, not a drawing. Across your five areas and BRAC University, the trial cut the buildings hit by a road from about 2,100 to 165. It used only our own map, so the photo is an independent check: the roads now follow the real lanes.
 
 ## Can Google Maps or Street View be used?
 
@@ -38,47 +40,52 @@ No. [Google's terms](https://cloud.google.com/maps-platform/terms) (section 3.2.
 
 Google's *Open Buildings* data is different: it is published for reuse under CC BY 4.0. We already use its heights, and this plan adds its outlines.
 
-## Sources
+## What to use instead
+
+The best find is on OpenAerialMap: 85 open drone mosaics of this area, all by Geo-Planning for Advanced Development (GPAD), most of them from 2023. At 5 cm per pixel or finer, they show roof gardens, water tanks, kerbs and single trees. They cover all of Rampura and half of the area around BRAC University, but none of the other four areas.
 
 | Source | What it adds | Licence | State |
 |---|---|---|---|
-| Google Open Buildings v3 | 283,372 outlines in this area, to check positions and find missing buildings | CC BY 4.0 | Tested |
+| OpenAerialMap drone photos | Real roofs, trees, lanes, kerbs and ground colours | CC BY 4.0 | Tested |
+| OpenStreetMap public GPS tracks | The true position of the roads | Not stated clearly for tracks, so only the measured shift is used | Tested |
+| Google Open Buildings v3 | 283,372 outlines, to find missing and vanished buildings | CC BY 4.0 | Tested |
 | Open Buildings 2.5D Temporal | Heights, and which buildings stood in 2023 | CC BY 4.0 | In use |
-| Meta/WRI canopy height v2 | Real tree positions and heights at about 1 m | CC BY 4.0 | Tested |
+| Meta/WRI canopy height v2 | Tree positions and heights at about 1 m, where there is no drone photo | CC BY 4.0 | Tested |
 | OpenStreetMap, via Overture | Street objects, 4,675 single trees, crossings, mapped widths | ODbL | Downloaded, partly used |
-| Overture places | 80,565 named shops, offices, schools and hospitals for signs and labels (22,187 with good confidence) | CDLA-Permissive 2.0, a few Apache 2.0 or CC0 | Tested |
+| Overture places | 80,565 named shops, offices, schools and hospitals for signs (22,187 with good confidence) | CDLA-Permissive 2.0, a few Apache 2.0 or CC0 | Tested |
 | Copernicus DEM, 30 m | Gentle ground slopes | Free, with credit | Reachable |
-| Mapillary street photos | Storeys, wall colours, signs, and detected poles, lamps and benches with coordinates | CC BY-SA | Needs network permission and a free access token |
-| Wikimedia Commons | Landmark photos | Differs per photo | Needs network permission |
-| OpenAerialMap | Aerial and drone pictures, if any cover Dhaka | Mostly CC BY 4.0, to confirm per picture | Needs network permission |
+| Mapillary street photos | Storeys, wall colours, signs, and detected poles, lamps and benches with coordinates | CC BY-SA 4.0 unless marked otherwise | Reachable, but needs a free access token. How many photos your areas have is not known yet |
+| Wikimedia Commons | Landmark photos: at least 200 with a location around Kamalapur station | Differs per photo, mostly CC BY-SA 4.0 | Reachable |
 
-Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas heights and models (non-commercial); Maxar Open Data (non-commercial); the Dhaka shapefile on GitHub (no licence).
+Two of these licences are open but not on the list in your project rules (ODbL, CC BY 4.0, Copernicus, CC0): CC BY-SA for street photos and CDLA-Permissive for place names. They are used only if you agree.
+
+Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Maxar Open Data and a 2019 Maxar mosaic of Dhaka (non-commercial); the Dhaka shapefile on GitHub (no licence); KartaView street photos (its server has no valid security certificate).
 
 ## Three ways to do it
 
-| | Fixes | You provide |
+| | What you get | You provide |
 |---|---|---|
-| A. Open maps only | Steps 1 to 5 | Nothing |
-| **B. Open maps and open street photos (recommended)** | Steps 1 to 7 | Permission to reach the photo sites, and a free Mapillary token |
-| C. Your own survey | The finest detail, at a few chosen sites | Phone videos or drone photos you took |
+| A. Open maps only | Right positions, roads between the buildings, missing buildings, mapped street objects | Nothing |
+| **B. Open maps, drone photos and street photos (recommended)** | A, plus real roofs, trees and ground where drone photos exist, and storeys, walls, signs and poles where street photos exist | A free Mapillary token |
+| C. Your own photos | The finest detail at places you choose, and real roofs in the four areas without drone photos | Phone videos of streets, or drone photos where flying is allowed |
 
-B is recommended because open maps hold almost no street objects and few counted floors in your five areas, so only photos can fill that gap. Steps 1 to 5 are the same in A and B, so work can start before the token arrives. C can be added later for single landmarks.
+B is recommended because only photos show real roofs, walls and street objects. Everything except step 6 can start without the token. C can be added later, one place at a time.
 
 ## Steps
 
-The pilot is one square kilometre of Malibagh, where the error is largest. You see before and after pictures and the same measurements as above. If you approve, the other areas follow.
+The pilot is one square kilometre of Rampura, because the drone photos cover all of it and every result can be checked against them. You see before and after pictures and the same measurements as above. If you approve, the other areas follow.
 
-1. **Put everything in place.** Measure the shift per 500 m block against the three maps, smooth it between blocks, and move roads, buildings, water, railways, flyovers, landmarks and cameras together. Buildings that came from Google's outlines are already right and stay.
-   *Done when* 9 of 10 blocks are within 2 m of all three maps.
-2. **Real road shapes.** Take the width from the map where it exists, otherwise from the space between facing buildings. Add proper junction corners, dividers, kerbs and footpaths. Where a road line passes through a building (6,488 buildings), move it into the gap beside it or cut a passage. No cars in lanes too narrow for them.
-   *Done when* no road runs into a building, and every width that is still a guess is marked as one.
-3. **Correct the buildings.** Add the missing ones and check the doubtful ones. Measure heights again after the move.
-   *Done when* each of the 7,735 and 8,428 cases is added, kept or removed by a written rule.
-4. **Real trees and ground.** Put trees where the tree map shows them, at their real height, with trunks outside buildings. Add gentle slopes.
-   *Done when* tree cover per 100 m block is within 10 percentage points of the tree map.
+1. **Put everything in place.** Move all layers together by the measured amount. The 12% of buildings that came from satellite outlines need a different move and get their own. Where the tracks or a photo still show more than 2 m, that neighbourhood is corrected separately. You will not see this step in a picture, because everything moves together, but only then do photos and other maps land on the right building.
+   *Done when* the roads are within 1 m of the GPS tracks over the whole model, and within 2 m in each of your five areas.
+2. **Real road shapes.** Slide each road into the gap between the buildings and give it the width of that gap, as in the trial. Check what is left on the photos: a passage under a building, or a mistake in the map. Add junction corners, kerbs, footpaths and dividers. No cars in lanes too narrow for them.
+   *Done when* no road runs into a building except at a marked passage.
+3. **Correct the buildings.** Add the missing ones and check the doubtful ones, on the drone photo where there is one. Give each photographed roof its real type (concrete, tin or garden), with its stair house and tanks. Measure heights again after the move.
+   *Done when* each of the 7,735 and 8,428 cases is added, kept or removed by a written rule, and 100 roofs pass a check by eye.
+4. **Real trees and ground.** Put trees where the drone photo or the tree map shows them, at their real height, with trunks outside buildings. Take roof and ground colours from the drone photos. Add gentle slopes.
+   *Done when* tree cover per 100 m block is within 10 percentage points of the photo or tree map.
 5. **Street details already mapped.** Draw lamps, crossings, signals, bus stops, gates and power towers at their mapped positions, and put real names on shops and offices.
    *Done when* every mapped object is in the model.
-6. **Street photos.** Count storeys, read wall colours and signs, and place poles, lamps and signs from photos. Only measurements and facts are taken, no photo is copied into the model. Where no open photo exists, your own walking or driving video can fill the gap.
+6. **Street photos.** First count the photos in each area. Then count storeys, read wall colours and signs, and place poles, lamps and signs from them. Only measurements and facts are taken; no street photo is copied into the model. Where no open photo exists, your own walking or driving video can fill the gap.
    *Done when* storeys are counted on 80% of the buildings the photos show, and 50 of them pass a check by eye.
 7. **More landmarks.** Candidates found in the data: City Centre, Bangladesh Bank, Sena Kalyan Bhaban and Janata Bank Bhaban (Motijheel), Mugda Medical College, Mouchak Market (Malibagh), BTV Bhaban (Rampura), and the flyovers.
 8. **New files.** The same eight views in 4K beside the old ones, a new `.blend`, and updated credits.
@@ -101,11 +108,14 @@ Larger:
 
 ## Limits
 
-- Open maps can bring this to about 2 m of the true position. Centimetre accuracy needs surveyed points or a drone survey with ground markers.
-- The three maps could share a small common error. About 20 GPS points on road corners would settle that. They can come from photo tracks or from your phone.
-- Buildings finished after 2023 are not in the satellite map, so they depend on OpenStreetMap or photos.
+- Open data can bring this to about 1 to 2 m of the true position. GPS tracks from different years ask for 2 to 5 m north, so the 3.5 m may be off by 1 m or more. Only points measured with survey equipment can settle that.
+- The drone photos are 1 to 4 m out of place themselves, depending on the flight. Each one is lined up with the corrected map before use.
+- Most of the drone photos are from 2023. Newer buildings depend on OpenStreetMap or street photos.
 - Courtyards and lanes that nobody has photographed keep invented facades.
 
 ## How it was measured
 
-Per 500 m block, our building outlines were slid over each comparison map until they fitted best (344 blocks for the outlines, 308 for the satellite map, six areas for the trees). The direction was tested with a shape moved by a known distance. Height errors use buildings with counted floors that were kept out of the estimate, in separate 1 km blocks. A road "runs into" a building when they overlap by more than 2 m².
+- **Position:** 242,555 points from 257 public tracks (2008 to 2026). Our roads were slid until they fitted the tracks best. In a test, roads moved by a known amount gave that amount back. The satellite check slid our building outlines over a Sentinel-2 picture in the same way.
+- **Outlines against drone photos:** 84 mosaics, in blocks of 250 m. A clear fit was found in a third of the 946 blocks. With the outlines put in the wrong place on purpose, that happened in 1 of 109. In the 28 mosaics with enough clear blocks, half of the blocks are within 0.7 m of the photo and 84% within 2 m, once each photo's own shift is taken out.
+- **Roads and buildings:** a road "runs into" a building when they overlap by more than 2 m².
+- **Heights:** the error comes from buildings with counted floors that were kept out of the estimate, in separate 1 km blocks.
