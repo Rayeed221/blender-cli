@@ -1,9 +1,9 @@
 """Build a realistic, render-ready Blender scene from data/<crop>.npz.
 
-Run through blender-cli:
-  DHAKA_JOB='{"root":"/path/to/dhaka","view":"motijheel"}' blender-cli run scene.py --save out/motijheel.blend
-A job names a view from config.json and may override any of its keys:
-  crop, center [local x,y in metres], distance, look (compass heading), pitch, lens, haze (metres), res, sun_azimuth, sun_elevation, exposure
+Run through blender-cli (see draw.sh):
+  DHAKA_JOB='{"root":"/path/to/dhaka","crop":"east"}' blender-cli run scene.py --save out/dhaka.blend
+The scene holds every view of that crop in config.json: one camera and one timeline frame each, in config order.
+A view has center [local x,y in metres], distance, look (compass heading), pitch, lens and haze (metres).
 """
 import json, math, os
 import bpy, bmesh
@@ -13,8 +13,9 @@ from mathutils import Matrix, Vector
 ASK = json.loads(os.environ["DHAKA_JOB"])
 ROOT = ASK["root"]
 CFG = json.load(open(f"{ROOT}/config.json"))
-JOB = {"lens": 30, "haze": 9000, "sun_azimuth": 232, "sun_elevation": 36, "exposure": .45, "res": [1600, 1000],
-       **CFG["views"].get(ASK.get("view"), {}), **ASK}
+JOB = {"sun_azimuth": 232, "sun_elevation": 36, "exposure": .45, "res": [1600, 1000],
+       **ASK}
+VIEWS = {k: {"lens": 30, "haze": 9000, **v} for k, v in CFG["views"].items() if v["crop"] == JOB["crop"]}
 D = np.load(f"{ROOT}/data/{JOB['crop']}.npz")
 CLASSES = ["low", "mid", "tower", "commercial", "civic", "education", "religious", "industrial", "transit"]
 rng = np.random.default_rng(11)
@@ -114,7 +115,8 @@ class Shader:
         out = next(n for n in self.t.nodes if n.type == "OUTPUT_MATERIAL")
         surface = out.inputs["Surface"].links[0].from_socket
         far = self.node("CameraData", "View Distance")
-        veil = self.inv(self.f("EXPONENT", self.f("DIVIDE", far, -float(JOB["haze"]))))
+        reach = self.node("Attribute", "Fac", {"attribute_type": "VIEW_LAYER", "attribute_name": "haze"})  # set per view
+        veil = self.inv(self.f("EXPONENT", self.f("DIVIDE", far, self.f("MULTIPLY", reach, -1.0))))
         veil = self.mul(veil, self.node("LightPath", "Is Camera Ray"))
         glow = self.node("Emission", 0, Color=HAZE, Strength=1.0)
         n = self.t.nodes.new("ShaderNodeMixShader")
@@ -290,6 +292,26 @@ steel = Shader("steel", .35, .5)
 steel.set(**{"Base Color": (.22, .17, .14), "Metallic": .8})
 mesh("rails", [steel.hazy()])
 mesh("park", [surface_material("park", (.105, .135, .045), dirt=(1.5, 1.1, .8), scale=.08, amount=.6, fine=.8)])
+white = surface_material("white_concrete", (.60, .585, .54), scale=.12, amount=.55, roughness=.8)
+pv = Shader("solar", .28, .4)
+cells = pv.node("TexBrick", "Color", {"offset": 0.0}, Vector=pv.position(), Color1=(.022, .027, .038), Color2=(.028, .033, .045), Mortar=(.13, .135, .14),
+                Scale=1.0, Mortar_Size=.02, Brick_Width=1.0, Row_Height=.95)
+pv.set(**{"Base Color": cells})
+dark = Shader("campus_glass", .08, .8)
+dark.set(**{"Base Color": (.030, .042, .045)})
+for key, mat in dict(lm_white=white, lm_shell=surface_material("shell", (.56, .53, .47), scale=.10, amount=.7, roughness=.85),
+                     lm_concrete=surface_material("campus_concrete", (.40, .385, .355), scale=.08, amount=.5), lm_glass=dark.hazy(),
+                     lm_louvre=surface_material("louvre", (.34, .30, .24), scale=.4, amount=.3, roughness=.55), lm_pv=pv.hazy(),
+                     lm_turf=surface_material("turf", (.085, .17, .035), scale=.15, amount=.4), lm_track=surface_material("track", (.30, .085, .055), amount=.3),
+                     lm_pool=water_material("pool", (.05, .16, .18)), lm_yellow=surface_material("stamen", (.62, .38, .05), amount=.2),
+                     lm_leaf=surface_material("lily_leaf", (.06, .14, .05), amount=.3),
+                     lm_platform=surface_material("platform_roof", (.31, .30, .28), scale=.2, amount=.7),
+                     lm_yard=surface_material("yard", (.21, .20, .185), scale=.05, amount=.6)).items():
+    if f"{key}.v" in D:
+        o = mesh(key, [mat])
+        if key == "lm_shell":  # thin curved shells: smooth within each one
+            o.data.shade_smooth()
+            o.data.set_sharp_from_angle(angle=math.radians(24))
 mesh("lake", [water_material("lake", (.020, .032, .020))])
 mesh("river", [water_material("river", (.030, .032, .026))])
 mesh("ground", [ground_material()])
@@ -387,6 +409,16 @@ for k in range(3):
 pr = D["plant.r"]
 scatter("roof_plants", trees[1], D["plant.p"] - [0, 0, .5], pr[:, 0] * 6.28, np.repeat(.16 + .20 * pr[:, 1:], 3, 1))
 
+if "facade.p" in D:
+    fr = D["facade.r"]
+    scatter("facade_plants", trees[2], D["facade.p"] - [0, 0, .7], fr[:, 0] * 6.28, np.column_stack([.17 + .1 * fr[:, 1]] * 2 + [.24 + .22 * fr[:, 0]]))
+    bm = bmesh.new()
+    box(bm, (-6.1, -1.22, 0), (6.1, 1.22, 2.55))
+    for x in np.arange(-5.8, 5.9, .58):  # ribs of the corrugated sides
+        box(bm, (x - .13, -1.25, .15), (x + .13, 1.25, 2.42))
+    crate = prototype("container", bm, [varied("container_paint", ["#8c3b2a", "#2f5b86", "#3f6b4d", "#a8662f", "#8a8d8c", "#5d2f2c", "#c2bfb6", "#31536b"], .55).hazy()])
+    scatter("container_all", crate, D["container.p"], D["container.turn"], 1.0)
+
 bm = bmesh.new()
 bmesh.ops.create_cone(bm, cap_ends=True, segments=14, radius1=.62, radius2=.58, depth=1.35, matrix=Matrix.Translation((0, 0, 1.0)))
 bmesh.ops.create_cone(bm, cap_ends=True, segments=14, radius1=.58, radius2=.18, depth=.25, matrix=Matrix.Translation((0, 0, 1.8)))
@@ -436,12 +468,19 @@ bg = next(x for x in w.nodes if x.type == "BACKGROUND")
 w.links.new(sky.outputs[0], bg.inputs[0])
 bg.inputs[1].default_value = JOB.get("sky", .09)
 
-view = heading(JOB["look"], -JOB["pitch"])
-cam = bpy.data.cameras.new("camera")
-cam.lens, cam.clip_start, cam.clip_end = JOB["lens"], 5, 60000
-co = scene.camera = link("camera", cam)
-co.location = Vector((*JOB["center"], 8)) - view * JOB["distance"]
-co.rotation_euler = view.to_track_quat("-Z", "Y").to_euler()
+for i, (name, v) in enumerate(VIEWS.items(), 1):
+    view = heading(v["look"], -v["pitch"])
+    cam = bpy.data.cameras.new(name)
+    cam.lens, cam.clip_start, cam.clip_end = v["lens"], 5, 60000
+    co = link(name, cam)
+    co.location = Vector((*v["center"], v.get("height", 8))) - view * v["distance"]
+    co.rotation_euler = view.to_track_quat("-Z", "Y").to_euler()
+    scene.timeline_markers.new(name, frame=i).camera = co
+    scene["haze"] = float(v["haze"])
+    scene.keyframe_insert('["haze"]', frame=i)
+scene.frame_start, scene.frame_end = 1, len(VIEWS)
+scene.frame_set(1)
+scene.camera = bpy.data.objects[next(iter(VIEWS))]
 r = scene.render
 r.engine, (r.resolution_x, r.resolution_y), r.resolution_percentage = "CYCLES", JOB["res"], 100
 c = scene.cycles
@@ -450,5 +489,4 @@ c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 5, 
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - High Contrast"
 scene.view_settings.exposure = JOB["exposure"]
-result.update(view=JOB.get("view"), buildings=n, trees=len(xy), vehicles=sum(len(D[f"{k}.p"]) for k in ("car", "bus", "cng", "rickshaw")),
-              camera=[round(x) for x in co.location])
+result.update(views=list(VIEWS), buildings=n, trees=len(xy), vehicles=sum(len(D[f"{k}.p"]) for k in ("car", "bus", "cng", "rickshaw")))

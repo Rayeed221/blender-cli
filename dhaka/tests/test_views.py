@@ -4,7 +4,7 @@ import numpy as np
 
 VIEWS = json.loads((Path(__file__).parents[1] / "config.json").read_text())["views"]
 CENTRES = {"Rampura bridge": (2308, 994), "Malibagh crossing": (1412, -1685), "Khilgaon flyover": (2594, -1496),
-           "Mugda hospital": (3012, -3031), "Shapla Chattar, Motijheel": (2140, -3666)}
+           "Mugda hospital": (3012, -3031), "Shapla Chattar, Motijheel": (2140, -3666), "BRAC University": (2511, 1515), "Kamalapur station": (2632, -3074)}
 
 
 def in_frame(view, x, y):
@@ -19,10 +19,10 @@ def in_frame(view, x, y):
 
 
 def test_the_overview_shows_all_five_required_areas():
-    for name, at in CENTRES.items():
+    for name, at in list(CENTRES.items())[:5]:
         assert max(map(abs, in_frame(VIEWS["east"], *at))) < .97, name
 
 
 def test_each_close_up_shows_its_own_centre():
-    for view, at in zip(("rampura", "malibagh", "khilgaon", "mugda", "motijheel"), CENTRES.values()):
+    for view, at in zip(("rampura", "malibagh", "khilgaon", "mugda", "motijheel", "bracu", "kamalapur"), CENTRES.values()):
         assert max(map(abs, in_frame(VIEWS[view], *at))) < .97, view

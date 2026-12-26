@@ -1,6 +1,6 @@
 # Colorful 3D map of Dhaka: revised plan
 
-Status: approved 2026-12-26, central Dhaka first. Steps 1 and 2 are built; step 3 is awaiting approval of the realistic look.
+Status: approved 2026-12-26, central Dhaka first. Steps 1 and 2 are built; step 3's realistic look was approved the same day.
 Replaces the 10-milestone plan. Numbers marked "measured" come from throwaway tests on 2026-12-26 in the cloud session (4 CPU cores, 15 GB RAM, no GPU, Blender 5.2.0 LTS, blender-cli 0.8.2).
 
 ## Change of direction, 2026-12-26
@@ -9,6 +9,7 @@ You asked for two changes after seeing the first tests. They override anything b
 
 - **Everything is rendered for a real-life view.** Natural materials, daylight, haze, true building heights (no exaggeration) and a drone-style camera replace the colour palettes and map look.
 - **Rampura, Malibagh, Khilgaon, Mugda and Motijheel must be rendered.** Each gets its own view, plus one overview of all five.
+- **Landmarks and delivery.** Shapla Chattar, Kamalapur station and the new BRAC University campus are modelled by hand. Each view is rendered at 3840 x 2400, and the 3D scene is delivered as one `.blend` file.
 
 The data has no photos of walls, so layouts are real while facades are believable stand-ins.
 

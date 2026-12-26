@@ -1,8 +1,11 @@
 #!/bin/sh
-# draw.sh <name> '<job json>' [samples] : build the scene, then render it, both through blender-cli
+# draw.sh scene                      build out/dhaka.blend, which holds every view
+# draw.sh <view> [WxH] [samples]     render one view of it to out/<view>.png
 set -e
 cd "$(dirname "$0")"
-DHAKA_JOB=$(python3 -c 'import json,sys,os; print(json.dumps({"root": os.getcwd(), **json.loads(sys.argv[1])}))' "$2")
-export DHAKA_JOB
-blender-cli run scene.py --save "out/$1.blend" --no-backup
-blender-cli render --blend "out/$1.blend" --out "out/$1.png" --engine cycles --samples "${3:-48}" --timeout 3000
+if [ "$1" = scene ]; then
+    DHAKA_JOB="{\"root\": \"$PWD\", \"crop\": \"east\"}" blender-cli run scene.py --save out/dhaka.blend --no-backup
+    exit
+fi
+frame=$(python3 -c 'import json,sys; print([k for k, v in json.load(open("config.json"))["views"].items() if v["crop"] == "east"].index(sys.argv[1]) + 1)' "$1")
+blender-cli render --blend out/dhaka.blend --out "out/$1${4}.png" --frame "$frame" --res "${2:-1600x1000}" --engine cycles --samples "${3:-32}" --timeout 7000

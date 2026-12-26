@@ -14,6 +14,7 @@ from rasterio.features import rasterize
 from scipy import ndimage
 
 import geometry as G
+import landmarks as L
 
 HERE = Path(__file__).parent
 CFG, DATA = json.loads((HERE / "config.json").read_text()), HERE / "data"
@@ -333,6 +334,34 @@ def trains(out, rng, track, coach=20.5):
     out["coach.turn"] = (np.concatenate(turn) if turn else np.empty(0)).astype("f4")
 
 
+def landmark_sites(box):
+    """Mapped outlines that the landmark models stand on, or None outside this crop."""
+    if not shapely.contains(box, shapely.Point(L.SHAPLA)):
+        return None
+    lu = read("land_use", [])[0]
+    pick = lambda p, lo, hi: next(g for g in lu[shapely.contains(lu, shapely.Point(p))] if lo < g.area < hi)
+    b = read("building", [])[0]
+    hall = b[shapely.contains(b, shapely.Point(L.STATION_HALL[0]))]
+    return dict(campus=shapely.make_valid(pick((2511, 1515), 1.5e4, 2.5e4)), yard=shapely.make_valid(pick((2790, -3400), 1.2e5, 2e5)),
+                station=max(hall, key=shapely.area))
+
+
+def landmarks(add, out, rng, sites, blocked):
+    """Add the hand-modelled landmarks. Returns the ground they cover."""
+    campus, plants = L.bracu(rng)
+    parts = {}
+    for made in (L.shapla(), L.station(sites["station"]), campus):
+        for k, m in made.items():
+            parts.setdefault(k, []).append(m)
+    for k, m in parts.items():
+        add(k, G.join(m))
+    out["facade.p"], out["facade.r"] = plants, rng.random((len(plants), 2)).astype("f4")
+    p, foot = L.containers(sites["yard"], blocked, rng)
+    out["container.p"], out["container.turn"] = p, np.full(len(p), np.pi / 2, "f4")
+    towers = [L.place(b, *L.BRACU) for b in L.bracu_blocks()]
+    return [*towers, sites["station"], shapely.Point(L.SHAPLA).buffer(15), *foot]
+
+
 def crop(name, seed=7):
     t, rng, box = time.time(), np.random.default_rng(seed), crop_box(name)
     shapely.prepare(box)
@@ -347,8 +376,10 @@ def crop(name, seed=7):
     w = np.where(line, shapely.buffer(w, np.where(wc == "river", 0, 5.0)), w)  # river polygons already exist
     area_ok = shapely.area(w) > 60
     w, wc = shapely.make_valid(w[area_ok]), wc[area_ok]
+    sites = landmark_sites(box)
     river = shapely.intersection(shapely.union_all(w[wc == "river"]), box)
-    lake = shapely.difference(shapely.intersection(shapely.union_all(w[wc != "river"]), box), river)
+    pond = [L.bracu_site(sites["campus"])] if sites else []
+    lake = shapely.difference(shapely.intersection(shapely.union_all([*w[wc != "river"], *pond]), box), river)
     wet = shapely.union_all([river, lake])
     add("river", G.surface([river], -1.8)), add("lake", G.surface([lake], -1.5))
     land = shapely.difference(box, wet)
@@ -360,7 +391,7 @@ def crop(name, seed=7):
     # parks
     p, a = read("land_use", ["class"])
     k = near(p) & (shapely.get_type_id(p) >= 3) & in_list(a["class"], GREEN)
-    park = shapely.difference(shapely.intersection(shapely.union_all(shapely.make_valid(p[k])), box), wet)
+    park = shapely.difference(shapely.intersection(shapely.union_all([*shapely.make_valid(p[k]), *([sites["campus"]] if sites else [])]), box), wet)
     add("park", G.surface([park], 0.12))
 
     # roads and rail
@@ -421,6 +452,10 @@ def crop(name, seed=7):
     m = np.load(DATA / "buildings.npz")
     inside = shapely.contains_xy(box, m["xy"])
     g = read("building", [])[0][m["row"][inside]]
+    if sites:  # the campus and the station are replaced by their models
+        old = shapely.contains_xy(sites["campus"], m["xy"][inside]) | shapely.equals(g, sites["station"])
+        inside[np.flatnonzero(inside)[old]] = False
+        g = g[~old]
     h, cls, xy = m["height"][inside].astype(float), m["cls"][inside], m["xy"][inside]
     h = np.maximum(h + rng.uniform(-.4, .4, len(h)), 2.6)  # neighbours should not share one flat roof plane
     area = shapely.area(g)
@@ -432,6 +467,14 @@ def crop(name, seed=7):
     add("building", mesh, roof=roof, uv=uv, area=area.astype("f4"), sky=true_colour_at(xy).astype("f4"), cls=cls.astype("i4"), height=h.astype("f4"),
         xy=xy.astype("f4"), rand=rng.random((len(g), 2)).astype("f4"))
     detail(add, out, rng, g, h, cls, xy, area, floors)
+    covered = []
+    if sites:
+        yard = sites["yard"]
+        close = shapely.intersects(yard, g)
+        lanes = shapely.union_all(shapely.buffer(down, np.where(rail[di], 3.2, [ROAD_WIDTH.get(c, 4) / 2 + .8 for c in dc])))
+        raised = shapely.union_all([shapely.buffer(l, 8) for l in up])
+        covered = landmarks(add, out, rng, sites, shapely.union_all([lanes, raised, *shapely.buffer(g[close], 2)]))
+        add("lm_yard", G.surface([shapely.difference(yard, wet)], .14))
     print(f"{len(g)} buildings {time.time() - t:.0f}s", flush=True)
 
     # trees where the satellite sees vegetation and nothing is built
@@ -450,6 +493,7 @@ def crop(name, seed=7):
     res = 2.0
     shape = (int((y1 - y0) / res) + 1, int((x1 - x0) / res) + 1)
     blocked = [(shapely.buffer(q, 1.5), 1) for q in g] + [(wet, 1)] * (not wet.is_empty)
+    blocked += [(shapely.buffer(q, 1.5), 1) for q in covered]
     blocked += [(shapely.buffer(l, ROAD_WIDTH.get(c, 6) / 2 + 1), 1) for l, c in zip(down, dc)]
     mask = rasterize(blocked, out_shape=shape, transform=rasterio.transform.from_origin(x0, y1, res, res), dtype="uint8")
     free = mask[((y1 - pts[:, 1]) / res).astype(int).clip(0, shape[0] - 1), ((pts[:, 0] - x0) / res).astype(int).clip(0, shape[1] - 1)] == 0

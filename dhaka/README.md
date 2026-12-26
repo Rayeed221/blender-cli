@@ -7,11 +7,14 @@ cd dhaka
 uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/python fetch.py                # about 2.5 minutes, 450 MB; later runs download nothing
 .venv/bin/python build_city.py model     # heights and building types, about 1 minute
-.venv/bin/python build_city.py east      # meshes for one area in config.json
-./draw.sh motijheel '{"view":"motijheel"}' 32
+.venv/bin/python build_city.py east      # meshes for eastern Dhaka, about 1.5 minutes
+./draw.sh scene                          # out/dhaka.blend, one file with every view
+./draw.sh motijheel 3840x2400 24         # out/motijheel.png
 ```
 
-Views are listed in `config.json`: `rampura`, `malibagh`, `khilgaon`, `mugda`, `motijheel` and the overview `east`.
+The views are in `config.json`: `rampura`, `malibagh`, `khilgaon`, `mugda`, `motijheel`, `bracu`, `kamalapur` and the overview `east`.
+In Blender 5.2, open `dhaka.blend` and step through frames 1 to 8 to switch between them.
+
 Tests: `.venv/bin/python -m pytest tests`
 
 ## What is real and what is filled in
@@ -24,6 +27,15 @@ Tests: `.venv/bin/python -m pytest tests`
 
 Roads and railways marked as under construction are left out, including this part of the Dhaka Elevated Expressway.
 
+## Landmarks
+
+| Landmark | Known | Estimated or invented |
+|---|---|---|
+| Kamalapur station | 36 shells on 49 columns, 17.98 m high; position, hall size and platform roofs from the map | Exact shell curve, height where the shells spring, building under the canopy |
+| BRAC University, Merul Badda | Site from the map; L-shaped roof, sports field and height of about 54 m to the main roof from the satellite image and its shadow; nine academic storeys raised over a park and pond, five blocks with breezeways, louvres with climbing plants, solar roof with track and pool | Block widths, louvre pattern, colours, park layout, pool position |
+| Shapla Chattar | Position and size of the round pool | Size and petals of the flower, about 9 m high |
+| Kamalapur container depot | Boundary, tracks, roads and buildings | Every container |
+
 ## Sources
 
-`sources.lock.json` lists every file with its address, licence and checksum: Overture Maps Foundation (including OpenStreetMap contributors, Google and Microsoft buildings), Google Open Buildings 2.5D Temporal, and Copernicus Sentinel-2.
+See [ATTRIBUTION.md](ATTRIBUTION.md) for credits and licences, and `sources.lock.json` for addresses and checksums.

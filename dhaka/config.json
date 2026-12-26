@@ -142,6 +142,40 @@
         1600,
         1000
       ]
+    },
+    "bracu": {
+      "crop": "east",
+      "center": [
+        2515,
+        1500
+      ],
+      "height": 28,
+      "distance": 255,
+      "look": 28,
+      "pitch": 24,
+      "lens": 32,
+      "haze": 9000,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "kamalapur": {
+      "crop": "east",
+      "center": [
+        2665,
+        -3080
+      ],
+      "height": 6,
+      "distance": 270,
+      "look": 25,
+      "pitch": 24,
+      "lens": 32,
+      "haze": 9000,
+      "res": [
+        1600,
+        1000
+      ]
     }
   }
 }
