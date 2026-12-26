@@ -15,7 +15,7 @@ uv venv .venv && uv pip install --python .venv/bin/python -r requirements.txt
 The views are in `config.json`: `rampura`, `malibagh`, `khilgaon`, `mugda`, `motijheel`, `bracu`, `kamalapur` and the overview `east`.
 In Blender 5.2, open `dhaka.blend` and step through frames 1 to 8 to switch between them.
 
-4K pictures: [Rampura](images/rampura.jpg), [Malibagh](images/malibagh.jpg), [Khilgaon](images/khilgaon.jpg), [Mugda](images/mugda.jpg), [Motijheel](images/motijheel.jpg), [BRAC University](images/bracu.jpg), [Kamalapur](images/kamalapur.jpg), [overview](images/east.jpg).
+4K pictures of the refined version (see below): [Rampura](images/rampura.jpg), [Malibagh](images/malibagh.jpg), [Khilgaon](images/khilgaon.jpg), [Mugda](images/mugda.jpg), [Motijheel](images/motijheel.jpg), [BRAC University](images/bracu.jpg), [Kamalapur](images/kamalapur.jpg), [overview](images/east.jpg).
 Show the credit line from [ATTRIBUTION.md](ATTRIBUTION.md) wherever you use them.
 
 Tests: `.venv/bin/python -m pytest tests`
@@ -40,7 +40,7 @@ MAPILLARY_TOKEN=... .venv/bin/python refine_city.py poles # about 3 minutes, nee
 .venv/bin/python refine_city.py buildings                 # everything around it, about 1.5 minutes
 .venv/bin/python build_city.py east refined               # about 5 minutes
 ./draw.sh refined                                         # out/dhaka_refined.blend
-BLEND=out/dhaka_refined.blend ./draw.sh rampura
+BLEND=out/dhaka_refined.blend ./draw.sh rampura 3840x2400 24
 ```
 
 [REFINEMENT_PLAN.md](REFINEMENT_PLAN.md) shows the result and lists what is still inaccurate, with measurements, and how to fix it.

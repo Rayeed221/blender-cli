@@ -155,7 +155,7 @@ The pilot is one square kilometre of Rampura, because the drone photos cover all
 6. **Street photos.** Count storeys, read wall colours and signs, and place poles, lamps and signs from them. Only measurements and facts are taken; no street photo is copied into the model. Where no open photo exists, your own walking or driving video can fill the gap.
    *Done when* storeys are counted on 80% of the buildings the photos show, and 50 of them pass a check by eye.
 7. **More landmarks.** Candidates found in the data: City Centre, Bangladesh Bank, Sena Kalyan Bhaban and Janata Bank Bhaban (Motijheel), Mugda Medical College, Mouchak Market (Malibagh), BTV Bhaban (Rampura), and the flyovers.
-8. **New files.** The same eight views in 4K beside the old ones, a new `.blend`, and updated credits.
+8. **New files.** The same eight views in 4K in place of the old ones, a new `.blend`, and updated credits.
 
 ## What else is possible
 
