@@ -548,7 +548,10 @@ def crop(name, refined=False, seed=7):
     pts = pts[free]
     if refined:
         surfaces = surface[fitted]
-        solid = [*((q, 1) for q in g), *((q, 1) for q in surfaces), *([(wet, 1)] * (not wet.is_empty)), *((q, 1) for q in covered)]
+        sports, use = read("land_use", ["class"])  # their grass is as green as trees
+        sports = sports[near(sports) & (shapely.get_type_id(sports) >= 3) & in_list(use["class"], {"pitch", "stadium", "playground", "track"})]
+        solid = [*((q, 1) for q in g), *((q, 1) for q in surfaces), *((q, 1) for q in shapely.buffer(track, 5)), *((q, 1) for q in sports),
+                 *((shapely.linestrings(np.asarray(p_)[:, :2]).buffer(w_ / 2 + 2.5), 1) for p_, w_ in spans), *([(wet, 1)] * (not wet.is_empty)), *((q, 1) for q in covered)]
         free = rasterize(solid, out_shape=(int(y1 - y0), int(x1 - x0)), transform=rasterio.transform.from_origin(x0, y1, 1, 1), dtype="uint8") == 0
         green = lambda p: ndimage.map_coordinates(ndvi, [(tr.f - p[:, 1] - ORIGIN[1]) / 10 - .5, (p[:, 0] + ORIGIN[0] - tr.c) / 10 - .5], order=1, mode="nearest")
         cover, kind = read("land_cover", ["subtype"])

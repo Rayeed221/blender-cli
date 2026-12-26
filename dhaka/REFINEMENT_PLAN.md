@@ -90,17 +90,17 @@ Rejected: Google Maps, Street View and 3D Tiles (terms); GlobalBuildingAtlas, Ma
 | Mugda | 223 | 29 |
 | Motijheel | 214 | 26 |
 | BRAC University | 446 | 42 |
-| **Whole model** | **45,382 (17%)** | **5,123 (2%)** |
+| **Whole model** | **45,382 (17%)** | **5,118 (2%)** |
 
 Areas are circles of 500 m radius, and only roads at ground level are counted.
 
 What changed outside the photographed square:
 
 - **Roads:** every road slides into the gap between the buildings and takes the width of that gap. No cars where they do not fit.
-- **Buildings:** 7,817 missing ones added and 4,655 vanished ones removed, each only when two sources agree. Tried on the photographed square and judged by eye, about 20 of 24 additions and 20 of 24 removals were right, so expect roughly one in six to be wrong.
+- **Buildings:** 7,789 missing ones added and 4,655 vanished ones removed, each only when two sources agree, and none added on railway tracks or landmark sites. Tried on the photographed square and judged by eye, about 20 of 24 additions and 20 of 24 removals were right, so expect roughly one in six to be wrong.
 - **Flyovers, metro and rail bridges:** nothing sticks through them any more. 1,056 buildings were trimmed at the edge, 56 lowered to fit below and 111 removed. Where the map puts a deck through a building, one of the two is misplaced, and this does not tell which.
-- **Trees:** placed from the 2025 satellite greenness, with settings tuned on the drone photo. In the photographed square, tree cover is within 10 percentage points of the photo in 96% of the 100 m blocks, up from 57%. On open fields only a few trees are kept, which could not be checked.
-- **Poles and street lights:** 25,474, detected in street photos and set at the nearest road edge. They stand only where someone took photos.
+- **Trees:** 894,292, placed from the 2025 satellite greenness, with settings tuned on the drone photo. Tried on the photographed square, this rule puts tree cover within 10 percentage points of the photo in 94% of the 100 m blocks, up from 57% with the old rule. The settings were tuned on that same square, so expect somewhat less elsewhere. On open fields only a few trees are kept, which could not be checked. Railway land and sports grounds stay clear. Inside the square itself the model uses single trees found in the photo instead. Those are too few: they cover 5% of the ground, against 14% in the photo, and 73% of the blocks match. The rest shows only as green ground.
+- **Poles and street lights:** 25,477, detected in street photos and set at the nearest road edge. They stand only where someone took photos.
 
 Not checked: outside the photographed square, buildings keep their mapped position, and no open photo exists to test the fitted roads against. The common shift of about 3.5 m north and 1 m west (step 1) is not applied, because it moves everything together and shows in no picture.
 

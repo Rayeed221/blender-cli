@@ -34,6 +34,8 @@ def test_buildings_need_two_sources_to_appear_or_vanish():
     gone, new = C.compare(ours, np.array(["2020", "2020", "2025", "2020"]), theirs, present, lambda p: np.full(len(p), 6.0), np.array([shapely.box(198, -5, 215, 15)]))
     assert gone.tolist() == [False, True, False, True]   # the third was mapped recently
     assert new.tolist() == [False, True, False, False]   # third unseen by the satellite, fourth on a road
+    none = C.compare(ours, np.array(["2020"] * 4), theirs, present, lambda p: np.full(len(p), 6.0), theirs[3:], np.array([shapely.LineString([(8, 40), (8, 70)]).buffer(1)]))[1]
+    assert not none.any()  # a railway track runs along the second one
 
 
 def test_decks_trim_lower_or_remove():

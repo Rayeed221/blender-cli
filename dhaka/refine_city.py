@@ -26,7 +26,7 @@ def green_trees(greenness, box, free, fields=None, step=6.0, seed=5):
     """Trees where the satellite sees green and the ground is free: x, y, crown radius, height.
 
     The numbers were set on the photographed square: there, tree cover comes within 10 percentage points of the
-    drone photo in 96% of the 100 m blocks. On `fields` green mostly means grass and crops, so few trees are kept.
+    drone photo in 94% of the 100 m blocks. On `fields` green mostly means grass and crops, so few trees are kept.
     """
     x0, y0, x1, y1 = box.bounds
     rng = np.random.default_rng(seed)
@@ -95,15 +95,18 @@ def outline_shift(theirs, ours, first=25, last=40):
     return np.median(off[good][cKDTree(at[good]).query(a, k=n)[1].reshape(len(a), -1)], 1)
 
 
-def compare(ours, updated, theirs, present, tall, not_built):
+def compare(ours, updated, theirs, present, tall, not_built, keep_clear=None):
     """Which of our buildings are gone and which of theirs are missing here.
 
+    Nothing is added on `keep_clear`: outlines there are platform roofs, trains, containers or parts of a landmark.
     present(xy, size): share of the 2023 satellite map that shows a building there; tall(xy): its height.
     """
     c, q = (shapely.get_coordinates(shapely.centroid(g)) for g in (ours, theirs))
     gone = (updated < "2024") & (shapely.area(ours) >= 30) & (F.cover(ours, theirs) < .1) & (present(c, 5) < .25)
     new = (shapely.area(theirs) >= 30) & (F.cover(theirs, ours) < .1) & (present(q, 1) > .5) & (tall(q) > 2.5)
     new &= F.cover(theirs, not_built) < .35
+    if keep_clear is not None:
+        new &= F.cover(theirs, keep_clear) < .03
     return gone, new
 
 
@@ -127,6 +130,9 @@ def buildings(box):
     google = google[~shapely.contains_xy(F.square(), c) & shapely.contains_xy(box, c)]
     s, a = B.read("segment", ["class", "subtype"])
     r = shapely.intersects(box, s) & B.in_list(a["class"], B.MAJOR | {"tertiary"})
+    track = s[shapely.intersects(box, s) & (a["subtype"] == "rail") & ~B.in_list(a["class"], {"subway", "light_rail", "monorail"})]
+    sites = B.landmark_sites(box)
+    clear = np.r_[shapely.buffer(track, 4), sites["campus"], sites["yard"], sites["station"].buffer(45)]
     water, _ = B.read("water", [])
     water = shapely.make_valid(water[shapely.intersects(box, water)])
     with rasterio.open(B.DATA / "heights.tif") as d:
@@ -136,7 +142,7 @@ def buildings(box):
     present = lambda p, size: ndimage.maximum_filter(there, size)[cell(p)]
     high = ndimage.median_filter(high, 3)
     lost, new = compare(g, updated, google, present, lambda p: high[cell(p)],
-                        np.r_[shapely.buffer(s[r], [B.ROAD_WIDTH[c] / 2 for c in a["class"][r]]), water])
+                        np.r_[shapely.buffer(s[r], [B.ROAD_WIDTH[c] / 2 for c in a["class"][r]]), water], clear)
     gone |= lost & ~seen
     keep = gone | np.isin(np.arange(len(g)), at)
     added = np.r_[shapely.from_wkb(fix["added"]), google[new]]
