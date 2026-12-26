@@ -16,7 +16,7 @@ The ODbL asks anyone who shares a database made from this data to share it under
 
 ## Drone photo in the refinement plan
 
-`images/plan-roads.jpg` shows a [drone photo](https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690c.tif) by Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was cropped, and roads and building outlines were drawn on it. No drone photo is used in the 3D model yet.
+`images/plan-roads.jpg` and `images/plan-roofs.jpg` show a [drone photo](https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690c.tif) by Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). It was cropped, and in the first picture roads and building outlines were drawn on it. No drone photo is used in the 3D model yet.
 
 ## Landmark references
 

@@ -28,7 +28,9 @@ Each area is a circle of 500 m radius, except for the position, which needs more
 
 **Height.** Buildings without counted floors use a satellite estimate that is off by 4.3 m on average, a little more than one storey. Moving buildings into place lowers that only to 4.1 m, so better heights need counted storeys.
 
-**Trees and roofs.** Trees are placed at random wherever a 10 m satellite picture is green. Almost all roofs are invented.
+**Trees and roofs.** Trees are placed at random wherever a 10 m satellite picture is green. Almost all roofs are invented. In the block below, several small tin-roofed houses are missing too.
+
+![The same Rampura block on a drone photo and in our model](images/plan-roofs.jpg)
 
 **Street objects.** 7,653 are mapped in this area and not drawn: 3,015 manhole covers, 624 lamps, 358 gates, 294 bus stops, 147 crossings, 73 traffic signals and others. They are unevenly spread: each of your five areas holds only 36 to 53 of them.
 
