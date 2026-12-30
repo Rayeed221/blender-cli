@@ -6,29 +6,25 @@ Run through blender-cli (see draw.sh):
 The scene holds every view of that crop in config.json: one camera and one timeline frame each, in config order.
 A view has center [local x,y in metres], distance, look (compass heading), pitch, lens and haze (metres).
 """
-import json, math, os
+import json, math, os, sys
 import bpy, bmesh
 import numpy as np
 from mathutils import Matrix, Vector
 
 ASK = json.loads(os.environ["DHAKA_JOB"])
 ROOT = ASK["root"]
+sys.path.insert(0, ROOT)
+from looks import all_looks, linear
 CFG = json.load(open(f"{ROOT}/config.json"))
 JOB = {"sun_azimuth": 232, "sun_elevation": 36, "exposure": .45, "res": [1600, 1000],
        **ASK}
 VIEWS = {k: {"lens": 30, "haze": 9000, **v} for k, v in CFG["views"].items() if v["crop"] == JOB["crop"]}
 D = np.load(f"{ROOT}/data/{JOB['crop']}{'_refined' if JOB.get('refined') else ''}.npz")
 PHOTO = "photo" in D
-CLASSES = ["low", "mid", "tower", "commercial", "civic", "education", "religious", "industrial", "transit"]
 rng = np.random.default_rng(11)
 scene = bpy.context.scene
 for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
-
-
-def linear(h):
-    c = np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
-    return np.where(c <= .04045, c / 12.92, ((c + .055) / 1.055) ** 2.4)
 
 
 def link(name, data):
@@ -264,39 +260,8 @@ def mesh(key, materials, tint=None, index=None, uv=None, **floats):
 
 
 # ---------- buildings: what each one is made of
-pick = lambda options, size: np.array([linear(c) for c in options])[rng.integers(0, len(options), size)]
-PAINT = ["#e4dccb", "#d9cfba", "#e6dcc4", "#d8c49a", "#dcc88f", "#d2ad8a", "#cfa79a", "#c2b7a3", "#b7b3aa", "#a9aba6",
-         "#b9c2a8", "#a9bbc0", "#c98f6c", "#d8d5cd", "#cbbfa6"]
-
-
-def looks(key):
-    """Wall and roof of every building: colours, then whether it is brick, bare concrete, curtain wall or tin-roofed."""
-    cls, height, area, sat = (D[f"{key}.{k}"] for k in ("cls", "height", "area", "sky"))
-    n = len(cls)
-    wall = pick(PAINT, n) * rng.uniform(.62, .95, (n, 1))
-    is_ = lambda *names: np.isin(cls, [CLASSES.index(k) for k in names])
-    roll = rng.random(n)
-    brick = (roll < np.select([is_("low"), is_("mid"), is_("education")], [.22, .12, .42], .04))
-    wall[brick] = pick(["#a4553a", "#96492f", "#b0654a", "#8f4b36"], brick.sum()) * rng.uniform(.75, 1.05, (brick.sum(), 1))
-    bare = ~brick & (rng.random(n) < .13)
-    wall[bare] = pick(["#9a968e", "#8b877f", "#a8a196"], bare.sum()) * .85
-    curtain = ~brick & ~bare & (rng.random(n) < np.select([is_("commercial") & (height > 14), is_("tower")], [.55, .38], 0))
-    wall[curtain] = pick(["#2f5a6b", "#27464f", "#35605a", "#3e5566", "#22333d"], curtain.sum())
-    tin = (is_("low") & (height < 6.5) & (rng.random(n) < .55)) | (is_("industrial") & (height < 14) & (rng.random(n) < .7))
-    roof = pick(["#a39d92", "#b0a99c", "#918b81", "#bdb5a6", "#857f77", "#a89a88"], n) * rng.uniform(.75, 1.05, (n, 1))
-    roof[tin] = pick(["#8f8f8d", "#a7a8a6", "#7d5a45", "#8d5f48", "#6f8291", "#75897c", "#9b9a95", "#6b4b3c"], tin.sum())
-    wide = (area > 700) & (height < 18)  # big roofs are larger than a satellite pixel, so use their real colour
-    real = np.where(sat <= .04045, sat / 12.92, ((sat + .055) / 1.055) ** 2.4)
-    roof[wide] = np.clip(real[wide] * 1.5, .03, .75)
-    return wall, roof, brick, bare, curtain, tin
-
-
-look = looks("plain" if PHOTO else "building")
 n = len(D["building.cls"])
-if PHOTO:  # buildings that were missing before get a look of their own
-    known = D["first"] >= 0
-    look = [np.where(known if a.ndim == 1 else known[:, None], a[D["first"]], b) for a, b in zip(look, looks("building"))]
-wall, roof, brick, bare, curtain, tin = look
+wall, roof, brick, bare, curtain, tin = all_looks(D, rng)
 
 src, top = D["building.src"], D["building.roof"]
 seen = D["building.seen"] > 0 if PHOTO else np.zeros(n, bool)

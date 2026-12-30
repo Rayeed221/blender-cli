@@ -45,6 +45,16 @@ BLEND=out/dhaka_refined.blend ./draw.sh rampura 3840x2400 24
 
 [REFINEMENT_PLAN.md](REFINEMENT_PLAN.md) shows the result and lists what is still inaccurate, with measurements, and how to fix it.
 
+## Fly a drone through it
+
+`simulator.py` turns one square kilometre of the refined city into a solid world for Gazebo Harmonic, with an ArduPilot drone and a ROS 2 bridge:
+
+```bash
+.venv/bin/python simulator.py motijheel    # out/gazebo/dhaka_motijheel, under a minute
+```
+
+[gazebo/README.md](gazebo/README.md) has the steps to install and fly.
+
 ## Landmarks
 
 | Landmark | Known | Estimated or invented |
