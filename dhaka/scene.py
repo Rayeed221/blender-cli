@@ -513,4 +513,4 @@ c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transmission_bounces = 5, 
 scene.view_settings.view_transform = "AgX"
 scene.view_settings.look = "AgX - High Contrast"
 scene.view_settings.exposure = JOB["exposure"]
-result.update(views=list(VIEWS), buildings=n, trees=len(xy), vehicles=sum(len(D[f"{k}.p"]) for k in ("car", "bus", "cng", "rickshaw")))
+result.update(views=list(VIEWS), buildings=n, trees=len(D["crown"] if PHOTO else xy), vehicles=sum(len(D[f"{k}.p"]) for k in ("car", "bus", "cng", "rickshaw")))
