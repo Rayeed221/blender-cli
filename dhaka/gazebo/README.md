@@ -63,6 +63,51 @@ The camera starts tilted. In the ArduPilot terminal, straighten it with `rc 6 15
 
 By hand, in the ArduPilot terminal: `mode guided`, `arm throttle`, `takeoff 40`, then right-click the map and choose "Fly to". In Gazebo, right-click the drone and choose Follow for a chase view.
 
+## Point clouds for training
+
+`pointcloud.py` needs neither Gazebo nor ROS:
+
+```bash
+python3 -m venv ~/pc && ~/pc/bin/pip install numpy scipy pillow embreex
+```
+
+**The whole square as one cloud** (x, y, z, colour, class; open it in CloudCompare):
+
+```bash
+~/pc/bin/python ~/dhaka_motijheel/pointcloud.py map --points 5000000 --out ~/map.ply
+```
+
+**LiDAR scans from drone flights**, every point labelled, in the folder layout of SemanticKITTI. The test flights are in another neighbourhood, so the result shows how well the model handles streets it has never seen:
+
+```bash
+~/pc/bin/python ~/dhaka_motijheel/pointcloud.py scans --test ~/dhaka_khilgaon --flights 40 --test-flights 8 --scans 100 --out ~/dhaka_scans
+```
+
+`--rows`, `--columns`, `--fov`, `--reach` and `--noise` describe your sensor; another `--seed` gives other flights.
+
+| File in `sequences/NN/` | Content |
+|---|---|
+| `velodyne/*.bin` | float32 x forward, y left, z up, brightness 0-1, in metres from the sensor |
+| `labels/*.label` | uint32 class per point: 1 ground, 2 road, 3 building, 4 vegetation, 5 vehicle, 6 pole, 7 structure (metro, flyover, station, trains, containers), 8 water |
+| `poses.txt` | 3 x 4 matrix per scan, from sensor to world (east, north, up) |
+| `times.txt` | seconds |
+
+Classes, colours and the split are in `dhaka.yaml`. To read one scan:
+
+```python
+import numpy as np
+points = np.fromfile("velodyne/000000.bin", "<f4").reshape(-1, 4)
+labels = np.fromfile("labels/000000.label", "<u4")
+```
+
+**Live from the flying drone:** the world puts a 32-beam LiDAR on it. With Gazebo, ArduPilot and the bridge running, record a flight:
+
+```bash
+ros2 bag record /clock /drone/lidar/points /drone/imu /drone/true_pose /drone/camera/image
+```
+
+A recording has no class labels; those come from `pointcloud.py`.
+
 ## Your own robot
 
 Replace the `<include>` of the drone in `worlds/motijheel.sdf` with your model. 0,0,0 is open ground, x is east, y north, in metres. To add a second robot while it runs: `ros2 run ros_gz_sim create -world motijheel -file my_robot.sdf -z 0.3`.
@@ -72,5 +117,6 @@ To control the flight from ROS 2, use MAVROS (`ros-jazzy-mavros`) on `udp://:145
 
 - Traffic stands still, there are no people and no overhead wires. The ground is flat.
 - Heights are estimates and small street details are missing: good for testing robots, not for planning a real flight.
+- The scans are cleaner than real ones: each is taken in one instant, glass and water reflect like walls, and trees are solid lumps. Mix in some real scans before you trust a model on a real drone.
 - Beyond the 1 km square there is only a plain.
 - Slow computer? Export again with `python simulator.py motijheel --size 600 --no-trees`.

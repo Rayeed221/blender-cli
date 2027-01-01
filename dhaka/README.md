@@ -53,7 +53,7 @@ BLEND=out/dhaka_refined.blend ./draw.sh rampura 3840x2400 24
 .venv/bin/python simulator.py motijheel    # out/gazebo/dhaka_motijheel, under a minute
 ```
 
-[gazebo/README.md](gazebo/README.md) has the steps to install and fly.
+[gazebo/README.md](gazebo/README.md) has the steps to install and fly, and to make labelled LiDAR scans and point clouds for training (`gazebo/pointcloud.py`).
 
 ## Landmarks
 

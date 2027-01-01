@@ -267,19 +267,23 @@ def paint_ground(D, box, pixels, rng):
     real = (.26 * (1 - np.exp(-real * 1.55 / .26))) * .75 + np.array([.24, .205, .165]) * .25
     base = Image.fromarray((srgb(real) * 255).astype("u1")).resize((n, n), Image.BICUBIC)
     draw = ImageDraw.Draw(base)
+    kinds = Image.new("L", (n // 2, n // 2), 1)  # what the ground is, for pointcloud.py: 1 ground, 2 road, 8 water
+    mark = ImageDraw.Draw(kinds)
     for key, colour in PAINTED.items():
         if f"{key}.v" in D:
             tri = triangles(D, key, lambda p, s: (p[:, 0] > x0 - 60) & (p[:, 0] < x1 + 60) & (p[:, 1] > y0 - 60) & (p[:, 1] < y1 + 60))[0]
             fill = tuple((srgb(np.array(colour)) * 255).astype(int).tolist())
             for t in tri[..., :2]:
-                draw.polygon([((x - x0) * k, (y1 - y) * k) for x, y in t], fill=fill)
+                at = [((x - x0) * k, (y1 - y) * k) for x, y in t]
+                draw.polygon(at, fill=fill)
+                mark.polygon([(x / 2, y / 2) for x, y in at], fill={"street": 2, "road": 2, "avenue": 2, "marking": 2, "lake": 8, "river": 8}.get(key, 1))
     out = np.asarray(base).astype("f4")
     stain = ndimage.zoom(noise((n // 16, n // 16), 6, rng, .80, 1.12), 16, order=1)[:n, :n]
     out *= stain[..., None]
     for i in range(0, n, 1024):  # grain, in strips to save memory
         out[i:i + 1024] *= rng.uniform(.93, 1.07, (len(out[i:i + 1024]), n, 1)).astype("f4")
     out = np.clip(out, 0, 255) / 255
-    return np.where(out <= .04045, out / 12.92, ((out + .055) / 1.055) ** 2.4)
+    return np.where(out <= .04045, out / 12.92, ((out + .055) / 1.055) ** 2.4), kinds
 
 
 MODEL = """<?xml version="1.0"?>
@@ -318,6 +322,27 @@ WORLD = """<?xml version="1.0"?>
 </sdf>
 """
 DRONE = """    <include><uri>model://{model}</uri><name>drone</name><pose degrees="true">0 0 0.195 0 0 90</pose></include>
+"""
+LIDAR = """    <!-- 32 beams, 10 turns a second, on top of the drone; delete the model and the joint to fly without it -->
+    <model name="lidar">
+      <pose degrees="true">0 0 0.345 0 0 90</pose>
+      <link name="link">
+        <inertial><mass>0.05</mass><inertia><ixx>0.00002</ixx><iyy>0.00002</iyy><izz>0.00002</izz></inertia></inertial>
+        <visual name="case"><geometry><cylinder><radius>0.035</radius><length>0.05</length></cylinder></geometry><material><diffuse>0.1 0.1 0.1 1</diffuse></material></visual>
+        <sensor name="lidar" type="gpu_lidar">
+          <topic>/drone/lidar</topic><gz_frame_id>lidar</gz_frame_id><update_rate>10</update_rate><always_on>1</always_on>
+          <lidar>
+            <scan>
+              <horizontal><samples>1024</samples><min_angle>-3.14159</min_angle><max_angle>3.14159</max_angle></horizontal>
+              <vertical><samples>32</samples><min_angle>-0.785398</min_angle><max_angle>0.261799</max_angle></vertical>
+            </scan>
+            <range><min>0.5</min><max>120</max></range>
+            <noise><type>gaussian</type><mean>0</mean><stddev>0.02</stddev></noise>
+          </lidar>
+        </sensor>
+      </link>
+    </model>
+    <joint name="lidar_mount" type="fixed"><parent>drone::iris_with_standoffs::base_link</parent><child>lidar::link</child></joint>
 """
 CREDIT = ("Map data: OpenStreetMap contributors (ODbL) and Overture Maps Foundation. Building outlines: Google Open Buildings v3 (CC BY 4.0). "
           "Pole and street light positions: Mapillary (CC BY-SA 4.0). Contains modified Copernicus Sentinel data 2025. See ATTRIBUTION.md for the full credits.")
@@ -438,7 +463,7 @@ def main():
 
     # ground: four pictures, 12 cm per pixel for 1 km
     n = 8192
-    ground = paint_ground(D, square.bounds, n, rng)
+    ground, kinds = paint_ground(D, square.bounds, n, rng)
     m, side = n // 2, a.size / 2
     for i in range(2):
         for j in range(2):
@@ -476,6 +501,7 @@ def main():
     (model / "meshes").mkdir(parents=True, exist_ok=True), (root / "worlds").mkdir(exist_ok=True)
     out.write(model / "meshes/city.glb")
     # glTF has y up and Gazebo leaves it so: the visual is turned upright here
+    kinds.save(model / "meshes/ground_kinds.png")
     visual = '      <visual name="city"><pose degrees="true">0 0 0 90 0 0</pose><geometry><mesh><uri>model://{0}/meshes/city.glb</uri></mesh></geometry></visual>'.format(name)
     hits = []
     for key, t in solid.items():
@@ -484,12 +510,13 @@ def main():
     (model / "model.sdf").write_text(MODEL.format(name=name, visuals=visual, collisions="\n".join(hits)))
     (model / "model.config").write_text(f'<?xml version="1.0"?>\n<model>\n  <name>{name}</name>\n  <version>1.0</version>\n  <sdf version="1.9">model.sdf</sdf>\n'
                                         f"  <description>{a.size} m square of {a.view.capitalize()}, Dhaka. {CREDIT}</description>\n</model>\n")
-    drone = "" if a.drone == "none" else DRONE.format(model=a.drone)
+    drone = "" if a.drone == "none" else DRONE.format(model=a.drone) + (LIDAR if a.drone == "iris_with_gimbal" else "")
     (root / "worlds" / f"{a.view}.sdf").write_text(WORLD.format(title=f"{a.view.capitalize()}, Dhaka", world=a.view, name=name, drone=drone, lat=lat, lon=lon, alt=8))
     (root / "home.txt").write_text(f"{lat:.7f},{lon:.7f},8,0\n")
     (root / "ATTRIBUTION.md").write_text((HERE / "ATTRIBUTION.md").read_text())
-    for f in (HERE / "gazebo").iterdir():
-        (root / f.name).write_text(f.read_text().replace("motijheel", a.view).replace("Motijheel", a.view.capitalize()))
+    for f in (HERE / "gazebo").glob("*.*"):
+        text = f.read_text().replace("motijheel", a.view).replace("Motijheel", a.view.capitalize())
+        (root / f.name).write_text(text.replace("--test ~/dhaka_khilgaon", "--test ~/dhaka_motijheel") if a.view == "khilgaon" else text)
     print(json.dumps({"view": a.view, "home": [round(lat, 7), round(lon, 7)], "start": [sx, sy], "clear_radius_m": round(room, 1), "buildings": int(ours.sum()),
                       "trees": 0 if a.no_trees else len(crown), "visual_triangles": out.count(), "collision_triangles": sum(map(len, solid.values())), "materials": len(out.parts),
                       "glb_mb": round((model / "meshes/city.glb").stat().st_size / 1e6, 1)}))
