@@ -1,0 +1,8 @@
+# ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=$HOME/dhaka_motijheel/bridge.yaml
+- {ros_topic_name: /clock, gz_topic_name: /clock, ros_type_name: rosgraph_msgs/msg/Clock, gz_type_name: gz.msgs.Clock, direction: GZ_TO_ROS}
+- {ros_topic_name: /drone/camera/image, gz_topic_name: /world/motijheel/model/drone/model/gimbal/link/pitch_link/sensor/camera/image, ros_type_name: sensor_msgs/msg/Image, gz_type_name: gz.msgs.Image, direction: GZ_TO_ROS}
+- {ros_topic_name: /drone/camera/camera_info, gz_topic_name: /world/motijheel/model/drone/model/gimbal/link/pitch_link/sensor/camera/camera_info, ros_type_name: sensor_msgs/msg/CameraInfo, gz_type_name: gz.msgs.CameraInfo, direction: GZ_TO_ROS}
+- {ros_topic_name: /drone/imu, gz_topic_name: /world/motijheel/model/drone/model/iris_with_standoffs/link/imu_link/sensor/imu_sensor/imu, ros_type_name: sensor_msgs/msg/Imu, gz_type_name: gz.msgs.IMU, direction: GZ_TO_ROS}
+- {ros_topic_name: /drone/lidar/points, gz_topic_name: /drone/lidar/points, ros_type_name: sensor_msgs/msg/PointCloud2, gz_type_name: gz.msgs.PointCloudPacked, direction: GZ_TO_ROS}
+# true position of the drone in the world, to compare with your own estimate
+- {ros_topic_name: /drone/true_pose, gz_topic_name: /world/motijheel/dynamic_pose/info, ros_type_name: tf2_msgs/msg/TFMessage, gz_type_name: gz.msgs.Pose_V, direction: GZ_TO_ROS}

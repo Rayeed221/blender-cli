@@ -1,0 +1,197 @@
+{
+  "crs": "EPSG:32646",
+  "lonlat_bounds": [
+    90.32,
+    23.66,
+    90.52,
+    23.91
+  ],
+  "utm_bounds": [
+    226600,
+    2618800,
+    247400,
+    2646800
+  ],
+  "origin": [
+    235000,
+    2630000
+  ],
+  "overture_release": "2026-12-16.0",
+  "height_folder": "3755c_2023_06_30",
+  "sentinel_scene": "46/Q/BM/2025/12/S2A_46QBM_20251218_0_L2A",
+  "crops": {
+    "central": {
+      "center_lonlat": [
+        90.3985,
+        23.756
+      ],
+      "size": [
+        17000,
+        22000
+      ]
+    },
+    "city": {
+      "center_lonlat": [
+        90.42,
+        23.785
+      ],
+      "size": [
+        20800,
+        28000
+      ]
+    },
+    "east": {
+      "center_lonlat": [
+        90.42271,
+        23.75154
+      ],
+      "size": [
+        10000,
+        12500
+      ]
+    }
+  },
+  "views": {
+    "east": {
+      "crop": "east",
+      "center": [
+        2574,
+        -2248
+      ],
+      "distance": 3900,
+      "look": -20,
+      "pitch": 38,
+      "lens": 35,
+      "haze": 30000,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "rampura": {
+      "crop": "east",
+      "center": [
+        2330,
+        760
+      ],
+      "distance": 520,
+      "look": -35,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "malibagh": {
+      "crop": "east",
+      "center": [
+        1420,
+        -1600
+      ],
+      "distance": 520,
+      "look": 10,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "khilgaon": {
+      "crop": "east",
+      "center": [
+        2480,
+        -1500
+      ],
+      "distance": 520,
+      "look": -30,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "mugda": {
+      "crop": "east",
+      "center": [
+        2980,
+        -3050
+      ],
+      "distance": 520,
+      "look": 20,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "motijheel": {
+      "crop": "east",
+      "center": [
+        2120,
+        -3560
+      ],
+      "distance": 520,
+      "look": -20,
+      "pitch": 27,
+      "lens": 30,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "bracu": {
+      "crop": "east",
+      "center": [
+        2515,
+        1500
+      ],
+      "height": 28,
+      "distance": 255,
+      "look": 28,
+      "pitch": 24,
+      "lens": 32,
+      "haze": 9000,
+      "res": [
+        1600,
+        1000
+      ]
+    },
+    "kamalapur": {
+      "crop": "east",
+      "center": [
+        2665,
+        -3080
+      ],
+      "height": 6,
+      "distance": 270,
+      "look": 25,
+      "pitch": 24,
+      "lens": 32,
+      "haze": 9000,
+      "res": [
+        1600,
+        1000
+      ]
+    }
+  },
+  "refine": {
+    "center": [
+      2330,
+      760
+    ],
+    "size": 1000,
+    "photos": [
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690c.tif",
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131690d.tif",
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a70001316919.tif",
+      "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131691a.tif"
+    ],
+    "credit": "Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, CC BY 4.0"
+  },
+  "film": {"start": [2176.1, -3487.6, 28.3], "direction": -96.82, "speed": 12, "fps": 24, "frames": 240, "lean": 9,
+           "camera": [1.9, 0.62], "pitch": 13, "lens": 26, "haze": 9000, "res": [1280, 720], "samples": 8, "again_every": 24, "reach": 1500}
+}
