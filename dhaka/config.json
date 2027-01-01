@@ -191,5 +191,7 @@
       "https://oin-hotosm-temp.s3.us-east-1.amazonaws.com/65587d7b3aa0a7000131690b/0/65587d7b3aa0a7000131691a.tif"
     ],
     "credit": "Geo-Planning for Advanced Development (GPAD), 18 November 2023, via OpenAerialMap, CC BY 4.0"
-  }
+  },
+  "film": {"start": [2176.1, -3487.6, 28.3], "direction": -96.82, "speed": 12, "fps": 24, "frames": 240, "lean": 9,
+           "camera": [1.9, 0.62], "pitch": 13, "lens": 26, "haze": 9000, "res": [1280, 720], "samples": 8, "again_every": 24, "reach": 1500}
 }

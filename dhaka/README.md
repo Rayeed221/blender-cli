@@ -55,6 +55,20 @@ BLEND=out/dhaka_refined.blend ./draw.sh rampura 3840x2400 24
 
 [gazebo/README.md](gazebo/README.md) has the steps to install and fly, and to make labelled LiDAR scans and point clouds for training (`gazebo/pointcloud.py`).
 
+## Film of a drone flight
+
+`film.py` renders a drone flying down the avenue to Shapla Chattar. Each frame is its own picture, so a stopped render goes on where it was:
+
+```bash
+blender -b out/dhaka_refined.blend -P film.py -- crop     # seconds
+blender -b out/film/city.blend -P film.py -- render       # out/film/frames, about 24 s a frame on 4 cores
+blender -b out/film/city.blend -P film.py -- again        # some frames a second time, to compare
+.venv/bin/python film.py check                            # same angle, no displacement, no jumps?
+.venv/bin/python film.py video                            # out/film/drone.mp4
+```
+
+Route, speed, length and quality are under `film` in `config.json`.
+
 ## Landmarks
 
 | Landmark | Known | Estimated or invented |
